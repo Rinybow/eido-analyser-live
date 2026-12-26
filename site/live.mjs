@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 const assets=new Map(['/live','/live.js'].map(path=>[path,readFileSync(new URL(path==='/live'?'live.html':'live.js',import.meta.url))]))
 export function makeLive(now=Date.now){
  const rooms=new Map(),rates=new Map()
- let sweep=0
+ let sweep=0,pending=0
  return async function live(req,res){
   const end=(status,msg)=>{res.statusCode=status;res.end(msg)}
   res.setHeader('Cache-Control','no-store')
@@ -45,12 +45,35 @@ export function makeLive(now=Date.now){
    if(prev&&(+id<prev.id||(+id===prev.id&&payload!==prev.payload)))return end(409,'')
    const viewers=prev?.viewers??new Map()
    presence(viewers)
-   rooms.set(code,{id:+id,payload,time:t,viewers})
+   const listeners=prev?.listeners??new Set()
+   rooms.set(code,{id:+id,payload,time:t,viewers,listeners})
+   if(prev&&prev.id!==+id)for(const notify of listeners)notify()
    return end(200,code)
   }
   if(payload!==undefined)return end(400,'')
-  const room=rooms.get(key)
+  let room=rooms.get(key)
   if(!room||now()-room.time>12500)return end(200,'WAIT')
+  // Backward compatible: hold only requests explicitly opting in. Never wait on a new revision.
+  if(req.headers['x-eido-wait']==='1'&&+id===room.id&&room.listeners.size<8&&pending<512&&!res.destroyed){
+   const start=Date.now(),listeners=room.listeners
+   await new Promise(resolve=>{
+    const finish=()=>{
+     if(!listeners.delete(finish))return
+     pending--
+     clearTimeout(timer)
+     res.off('close',finish)
+     resolve()
+    }
+    const timer=setTimeout(finish,1800)
+    pending++
+    listeners.add(finish)
+    res.once('close',finish)
+   })
+   if(res.destroyed)return
+   res.setHeader('X-Eido-Held',String(Math.max(0,Date.now()-start)))
+   room=rooms.get(key)
+   if(!room||now()-room.time>12500)return end(200,'WAIT')
+  }
   presence(room.viewers,req.headers['x-eido-viewer'])
   return end(200,+id===room.id?'SAME':'D'+room.id+':'+room.payload)
  }

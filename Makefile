@@ -2,6 +2,8 @@
 build:
 	python3 windows/build.py
 test:
+	gcc -O2 -ffunction-sections -Wl,--gc-sections windows/history_test.c -o /tmp/eido-history
+	/tmp/eido-history
 	gcc -O2 -ffunction-sections -Wl,--gc-sections windows/overlay_test.c -o /tmp/eido-alpha
 	/tmp/eido-alpha
 	gcc -O2 -ffunction-sections -Wl,--gc-sections windows/wire_test.c -o /tmp/eido-wire

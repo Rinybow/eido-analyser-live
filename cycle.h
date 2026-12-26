@@ -1,5 +1,7 @@
 #ifndef EIDO_CYCLE_H
 #define EIDO_CYCLE_H
+// Existing offline calibration. In-game observations take precedence.
+enum { CETUS_PERIOD_MS=8998874, CETUS_NIGHT_MS=50*60*1000 };
 // UTC milliseconds. A timestamped Plains observation supersedes the
 // offline reference for one cycle. Never anchor an old run to app startup.
 typedef struct { int day, seconds, progress, observed; } Phase;
@@ -34,7 +36,7 @@ static void observeClock(char*s,int t){
  if(!strcmp(s,"It's nighttime!")){inNight=1;return;}
  if(!strcmp(s,"It's daytime!")){inNight=0;return;}
  if(strncmp(s,"Current time is ",16))return;
- s+=16;int h=readNumber(&s);
+ s+=sizeof("Current time is ")-1;int h=readNumber(&s);
  if(h<0||h>23)return;
  int fraction=0;
  if(*s=='.'){s++;for(int k=100000;k&&*s>='0'&&*s<='9';k/=10)fraction+=(*s++-'0')*k;}
@@ -44,12 +46,12 @@ static void observeClock(char*s,int t){
  long long stamp=bootUTC+t;
  int elapsed=(int)((long long)((hours+24000000-(night?22000000:6000000))%24000000)*375/1000);
  if(night&&elapsed<5000)nightAt=stamp-elapsed;
- if(night&&nightAt&&stamp>=nightAt&&stamp-nightAt<3000000)logDawn=nightAt+3000000;
- else logDawn=stamp-elapsed+(night?3000000:0);
+ if(night&&nightAt&&stamp>=nightAt&&stamp-nightAt<CETUS_NIGHT_MS)logDawn=nightAt+CETUS_NIGHT_MS;
+ else logDawn=stamp-elapsed+(night?CETUS_NIGHT_MS:0);
  observedUTC=stamp;
 }
 static Phase cetus(long long now){
- const int period=8998874,day=5998874;
+ const int period=CETUS_PERIOD_MS,day=period-CETUS_NIGHT_MS;
  int observed=observedUTC&&now>=observedUTC-2000&&now-observedUTC<period;
  long long dawn=observed?logDawn:1797697921345LL;
  int elapsed=(int)(((now-dawn)%period+period)%period);

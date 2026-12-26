@@ -1,4 +1,4 @@
-#define VERSION "v0.12.0"
+#define VERSION "v0.13.0"
 // Strict release tags. Stable builds sort after betas of the same version.
 static int parseTag(const char*s,int v[4]){
  if(*s++!='v')return 0;
@@ -21,8 +21,9 @@ static int compareTag(char*tag){
  return 0;
 }
 static int releaseInfo(char*json,char*tag,char*hash){
+ tag[0]=hash[0]=0;
  char*p=strstr(json,"\"tag_name\"");
- if(!p)return -2;
+ if(!p||strstr(p+10,"\"tag_name\""))return -2;
  p+=10;while(*p==' '||*p==':')p++;
  if(*p++!='"')return -2;
  int i=0;while(i<30&&p[i]&&p[i]!='"'){tag[i]=p[i];i++;}
@@ -33,6 +34,7 @@ static int releaseInfo(char*json,char*tag,char*hash){
  if(cmp==1&&p){
   p+=11;
   for(i=0;i<64;i++)if(!((p[i]>='0'&&p[i]<='9')||(p[i]>='a'&&p[i]<='f')))return cmp;
+  if((p[64]!='"'&&p[64]!=' '&&p[64]!='\\'&&p[64]!='\n')||strstr(p+64,"EXE-SHA256="))return -2;
   memcpy(hash,p,64);hash[64]=0;
  }
  return cmp;

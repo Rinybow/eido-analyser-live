@@ -19,17 +19,38 @@ static void reset(void){
  memset(&hist,0,sizeof hist);used=skip=active=arrival=gate=shrine=0;boss=-1;
  memset(shards,0,sizeof shards);
 }
+// Reference intervals from the 0.12 EE.log parser, in milliseconds.
+// Preserve signed differences. The legacy baseline is for replay comparisons only.
+enum {
+ LIMB_INTERVAL_MS=17186,
+ CAPSHOT_INTERVAL_MS=48099,
+ LEGACY_CAPSHOT_MS=48109,
+ CAPTURE_TRANSITION_MS=15000
+};
 static int lastLimbTime(Run*r,int j){
  int t=r->boss[j].points[j?5:3];
  return t&&r->start?t-r->start:NONE;
 }
 static int shrineTime(Run*r,int j){
  if(!j||!r->boss[j].shrine||!r->boss[j-1].end)return NONE;
- return r->boss[j].shrine-r->boss[j-1].end-15000;
+ return r->boss[j].shrine-r->boss[j-1].end-CAPTURE_TRANSITION_MS;
 }
-static int water(Boss*b){return b->points[0]?b->points[0]-b->spawn:NONE;}
-static int limb(Boss*b,int i){return b->points[i]&&b->points[i-1]?b->points[i]-b->points[i-1]-17186:NONE;}
-static int cap(Boss*b,int j,int site){int t=b->points[j?5:3];return t&&b->end?b->end-t-(site?48099:48109):NONE;}
+static int water(Boss *eidolon){
+ int firstBreak=eidolon->points[0];
+ return firstBreak?firstBreak-eidolon->spawn:NONE;
+}
+static int limb(Boss *eidolon,int index){
+ int current=eidolon->points[index];
+ int previous=eidolon->points[index-1];
+ if(!current||!previous)return NONE;
+ return current-previous-LIMB_INTERVAL_MS;
+}
+static int cap(Boss *eidolon,int index,int useSiteTiming){
+ int lastBreak=eidolon->points[index?5:3];
+ if(!lastBreak||!eidolon->end)return NONE;
+ int reference=useSiteTiming?CAPSHOT_INTERVAL_MS:LEGACY_CAPSHOT_MS;
+ return eidolon->end-lastBreak-reference;
+}
 // A closed encounter with no confirmed extraction has exit == start.
 // Do not turn missing timestamps into a zero-second extraction.
 static int extractionTime(Run*r){return r->exit>r->start?r->exit-r->start:NONE;}
@@ -39,7 +60,7 @@ static int teraOnly(Run*r){
 static int teraTime(Run*r){
  return teraOnly(r)&&r->boss[0].end>r->start?r->boss[0].end-r->start:NONE;
 }
-static int realtime(Run*r){return r->boss[2].end?r->boss[2].end-r->enc+15000:NONE;}
+static int realtime(Run*r){return r->boss[2].end?r->boss[2].end-r->enc+CAPTURE_TRANSITION_MS:NONE;}
 static int closeEncounter(int when){
  if(!active||!hist.count)return 0;
  Run*r=hist.runs+hist.count-1;
@@ -59,7 +80,7 @@ static int event(char*s){
  if(!bootUTC&&!strncmp(s," Sys [Diag]: Current time:",26)){char*utc=strstr(s,"[UTC: ");if(utc)bootUTC=bootTime(utc+6,t);}
  if(*s==' '&&(s[1]=='S'||s[1]=='G'))roster(s,t);
  if(strncmp(s," Script [Info]: ",16))return 0;
- s+=16;
+ s+=sizeof(" Script [Info]: ")-1;
  observeClock(s,t);
  if(!strncmp(s,"EidolonMP.lua: EIDOLONMP: Finalize Eidolon transition",53)){arrival=t;return closeEncounter(0);}
  if(!strcmp(s,"TeralystEncounter.lua: Starting Teralyst Encounter")){

@@ -1,7 +1,10 @@
-*.exe
+/Eido Analyser.exe
+/UpdateFixture.exe
+/Eido-Analyser-*-Windows-x64.zip
 *.log
-*.json
-*.zip
 *.o
 __pycache__/
 .env*
+/downloads/Eido Analyser.exe
+/downloads/SHA256SUMS
+/downloads/Notice.txt

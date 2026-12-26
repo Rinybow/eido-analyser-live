@@ -37,9 +37,9 @@ int main(void){
  if(lastLimbTime(&sample,0)!=79912||lastLimbTime(&sample,1)!=242272||
     shrineTime(&sample,1)!=10473||shrineTime(&sample,2)!=-14)return 12;
  char tag[32],hash[65];
- if(compareTag("v0.13.0-beta")!=1||compareTag("v0.10.0-beta")!=-1||compareTag(VERSION)!=0||compareTag("v0.5.0")!=-1)return 7;
+ if(compareTag("v0.14.0-beta")!=1||compareTag("v0.10.0-beta")!=-1||compareTag(VERSION)!=0||compareTag("v0.5.0")!=-1)return 7;
  if(compareTag("v1.0.0/..")!=-2||compareTag("v1..0")!=-2)return 8;
- if(releaseInfo("{\"tag_name\":\"v0.13.0-beta\",\"body\":\"EXE-SHA256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}",tag,hash)!=1||strlen(hash)!=64)return 9;
+ if(releaseInfo("{\"tag_name\":\"v0.14.0-beta\",\"body\":\"EXE-SHA256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}",tag,hash)!=1||strlen(hash)!=64)return 9;
  reset();
  // No hunt, no run. Repeat with split lines and duplicate gate notifications.
  for(int i=1;i<=8;i++){

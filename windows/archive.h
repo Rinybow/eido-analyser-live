@@ -33,6 +33,19 @@ static void openFolder(void){
  if(!validFolder(folder)||ShellExecuteW(win,L("explore"),folder,NULL,NULL,1)<=32)archiveResult=-1;
  else archiveResult=0;
 }
+static int metric(Run *run,int index,int field){
+ Boss *eidolon=&run->boss[index];
+ switch(field){
+  case 0:return water(eidolon);
+  case 6:return cap(eidolon,index,1);
+  case REAL_MS:return realtime(run);
+  case EXIT_MS:return extractionTime(run);
+  case TERA_MS:return teraTime(run);
+  case LAST_MS:return lastLimbTime(run,index);
+  case SHRINE_MS:return shrineTime(run,index);
+  default:return limb(eidolon,field);
+ }
+}
 static int writeRun(Run*r){
  static W target[260];
  static char csv[2048];
@@ -42,12 +55,12 @@ static int writeRun(Run*r){
  char file[64];int n=sprintf(file,"Eido-%08x%08x-%010d.csv",(D)((U)bootUTC>>32),(D)bootUTC,r->enc);
  for(int i=0;i<=n;i++)target[len+i]=(W)file[i];
  char*p=csv;
- p+=sprintf(p,"Eidolon,Result,Water_ms,Limb2_ms,Limb3_ms,Limb4_ms,Limb5_ms,Limb6_ms,Capshot_ms,RealTime_ms,Extraction_ms,TeraOnly_ms\r\n");
+ p+=sprintf(p,CSV_CURRENT "\r\n");
  for(int j=0;j<3;j++){
   Boss*b=r->boss+j;if(!b->spawn)continue;
   p+=sprintf(p,"%s,%s",name(j),b->result==1?"Capture":b->result==2?"Kill":"Unfinished");
-  for(int k=0;k<10;k++){
-   int t=k==0?water(b):k<6?limb(b,k):k==6?cap(b,j,1):k==7?realtime(r):k==8?extractionTime(r):teraTime(r);
+  for(int k=0;k<FIELD_COUNT;k++){
+   int t=metric(r,j,k);
    *p++=',';if(t!=NONE)p+=sprintf(p,"%d",t);
   }
   *p++='\r';*p++='\n';

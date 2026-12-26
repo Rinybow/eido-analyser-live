@@ -2,20 +2,20 @@
 // Separate worker. Only fixed-size numeric records may cross this boundary.
 #define SERVER L("eido-analyser.onrender.com")
 #define MAXWIRE 30000
-static H lock,wake;
+static H lock,wake,notificationWindow;
 static int mode,generation,revision,status,latency;
 static char code[33],secret[33],out[MAXWIRE],in[MAXWIRE],body[MAXWIRE+100];
 static History outbound,received,copyNet;
 static int seq,seen,connections;
 static W viewerHeader[128];
-static D replyCount;
+static D replyCount,heldMs;
 static void prepareHeaders(int client){
  W *src=L("Content-Type: application/x-eido-live\r\n");
  int n=0;
  while(*src)viewerHeader[n++]=*src++;
  unsigned char random[16];
  if(client&&!BCryptGenRandom(NULL,random,16,2)){
-  src=L("X-Eido-Viewer: ");
+  src=L("X-Eido-Wait: 1\r\nX-Eido-Viewer: ");
   while(*src)viewerHeader[n++]=*src++;
   for(int i=0;i<16;i++){
    viewerHeader[n++]="0123456789abcdef"[random[i]>>4];
@@ -37,10 +37,10 @@ static void snapshot(void){
  if(n&&bootUTC){
   U utc;GetSystemTimeAsFileTime(&utc);
   I age=(I)(utc/10000)-11644473600000LL-bootUTC-hist.runs[n-1].enc;
-  if(age>3000000)n=0;
+  if(age>CETUS_NIGHT_MS)n=0;
  }
  int first=n?n-1:0;
- while(first>0&&hist.runs[n-1].enc>=hist.runs[first-1].enc&&hist.runs[n-1].enc-hist.runs[first-1].enc<=3000000&&n-first<16)first--;
+ while(first>0&&hist.runs[n-1].enc>=hist.runs[first-1].enc&&hist.runs[n-1].enc-hist.runs[first-1].enc<=CETUS_NIGHT_MS&&n-first<16)first--;
  enter();outbound.count=n-first;memcpy(outbound.runs,hist.runs+first,(n-first)*sizeof(Run));revision++;leave();SetEvent(wake);
 }
 static int encode(History*h){
@@ -79,9 +79,11 @@ static int post(W*host){
  H req=WinHttpOpenRequest(conn,L("POST"),L("/api/live-v1"),NULL,NULL,NULL,0x00800000);
  if(!req)return 0;
  D disabled=3,len=(D)strlen(body),codeHTTP=0,size=4,total=0,n;
- int ok=0;
+ int ok=0;heldMs=replyCount=0;
  if(WinHttpSetOption(req,63,&disabled,4)&&WinHttpSendRequest(req,viewerHeader,(D)-1,body,len,len,0)&&WinHttpReceiveResponse(req,NULL)
   &&WinHttpQueryHeaders(req,19|0x20000000,NULL,&codeHTTP,&size,NULL)&&codeHTTP==200){
+   size=sizeof heldMs;
+   if(!WinHttpQueryHeaders(req,65535|0x20000000,L("X-Eido-Held"),&heldMs,&size,NULL)||heldMs>2500)heldMs=0;
    size=sizeof replyCount;
    if(!WinHttpQueryHeaders(req,65535|0x20000000,L("X-Eido-Count"),&replyCount,&size,NULL)||replyCount>33)replyCount=0;
    while(total<sizeof(in)-1&&WinHttpReadData(req,in+total,sizeof(in)-1-total,&n)){
@@ -120,13 +122,19 @@ static D worker(H unused){
   }
   enter();
   if(g==generation){
-   status=state;latency=ms;connections=state==1?(int)replyCount:0;
+   status=state;latency=ms>(int)heldMs?ms-(int)heldMs:0;connections=state==1?(int)replyCount:0;
    if(changed){seq=next;memcpy(&received,&copyNet,sizeof received);seen++;}
   }
   leave();
+  if(changed)PostMessageA(notificationWindow,0x8005,0,0);
   if(state!=1)seq=0;
   if(!state)disconnect();
   wait=retry(&delay,state,m==1);
+  if(state==1&&m==2){
+   // Long polls return on change. On an older relay poll fastest during a hunt.
+   int activeRun=copyNet.count&&!copyNet.runs[copyNet.count-1].exit;
+   wait=heldMs||changed?25:activeRun?150:650;
+  }
   // Coalesce host changes during outages without skipping backoff.
   if(!state&&m==1){
    U until=GetTickCount64()+wait;

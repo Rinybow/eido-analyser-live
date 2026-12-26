@@ -5,7 +5,7 @@ static int complete(Run*r){
 // A daylight gap exceeds a full night. Never mix runs across a log reset.
 static int firstRun(History*h){
  int last=h->count-1,i=last;
- while(i>0&&h->runs[i-1].enc<=h->runs[i].enc&&h->runs[last].enc-h->runs[i-1].enc<3000000)i--;
+ while(i>0&&h->runs[i-1].enc<=h->runs[i].enc&&h->runs[last].enc-h->runs[i-1].enc<CETUS_NIGHT_MS)i--;
  return i<0?0:i;
 }
 typedef struct {int attempts,full,teras,teraBest,teraAverage,caps[3],average,best;} Summary;

@@ -53,7 +53,7 @@ static D imageSize;
 static D lastHttp,remoteError;
 static int fromMain;
 static D getRemote(W*server,W*url,void*dest,D cap){
- H h=WinHttpOpen(L("EidoAnalyser/0.12.0"),4,NULL,NULL,0),c=NULL,q=NULL;
+ H h=WinHttpOpen(L("EidoAnalyser/0.13.0"),4,NULL,NULL,0),c=NULL,q=NULL;
  D disable=3,n=0,total=0,statusCode=0,len=4,got=0;
  U deadline=GetTickCount64()+30000;
  if(h&&WinHttpSetTimeouts(h,4000,4000,4000,5000))c=WinHttpConnect(h,server,443,0);
@@ -71,9 +71,19 @@ static D getRemote(W*server,W*url,void*dest,D cap){
  if(h)WinHttpCloseHandle(h);
  return got;
 }
+// Reject the wrong executable format before computing the downloaded image digest.
+static int windowsImage(const unsigned char *data,D size){
+ if(size<1024||data[0]!='M'||data[1]!='Z')return 0;
+ D offset=0;
+ memcpy(&offset,data+60,4);
+ if(offset<64||offset>size-96)return 0;
+ const unsigned char*p=data+offset;
+ return p[0]=='P'&&p[1]=='E'&&!p[2]&&!p[3]&&p[4]==0x64&&p[5]==0x86
+   &&(p[22]&2)&&!(p[23]&0x20)&&p[24]==11&&p[25]==2;
+}
 static int verified(void){
  H alg=NULL;unsigned char hash[32];char hex[65];
- if(imageSize<1024||imageData[0]!='M'||imageData[1]!='Z'||!digest[0])return 0;
+ if(!windowsImage(imageData,imageSize)||!digest[0])return 0;
  if(BCryptOpenAlgorithmProvider(&alg,L("SHA256"),NULL,0))return 0;
  int rc=BCryptHash(alg,NULL,0,imageData,imageSize,hash,32);
  BCryptCloseAlgorithmProvider(alg,0);
@@ -88,11 +98,11 @@ static D updateWorker(H download){
   fromMain=1;
   D n=getRemote(L("raw.githubusercontent.com"),L("/julmaster666/eido-analyser-live/refs/heads/main/downloads/version.json"),response,sizeof response-1);
   response[n]=0;
-  int cmp=releaseInfo(response,latest,digest);
+  int cmp=memchr(response,0,n)?-2:releaseInfo(response,latest,digest);
   if(cmp==-2||(cmp==1&&!digest[0])){
    fromMain=0;
    n=getRemote(L("api.github.com"),L("/repos/julmaster666/eido-analyser-live/releases/latest"),response,sizeof response-1);
-   response[n]=0;cmp=releaseInfo(response,latest,digest);
+   response[n]=0;cmp=memchr(response,0,n)?-2:releaseInfo(response,latest,digest);
   }
   result=cmp==1?NEWER:cmp==0?CURRENT:cmp==-1?OLDER:UNAVAILABLE;
  }else if(compareTag(latest)==1&&digest[0]){
@@ -156,6 +166,8 @@ static int installUpdate(void){
  static W tmp[1056];
  D n=GetModuleFileNameW(NULL,installedPath,1024),written=0;
  if(!n||n>=1024||installedPath[1]!=':'||!verified()||compareTag(latest)!=1)return WRITE_ERROR;
+ W drive[]={installedPath[0],':','\\',0};
+ if(GetDriveTypeW(drive)!=3||(GetFileAttributesW(installedPath)&0x410))return WRITE_ERROR;
  memcpy(tmp,installedPath,n*2);memcpy(backupPath,installedPath,n*2);
  H f=(H)-1;
  for(int i=0;i<100;i++){

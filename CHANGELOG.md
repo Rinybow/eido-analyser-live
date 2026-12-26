@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13
+
+- Browse up to 200 recent local CSV backups in Settings → Options → History. Compare best and average times separately for tricaps and Teralyst-only runs.
+- New backups include Last Limb and Shrine. Older files still open with missing fields left blank.
+- Faster live updates on compatible relays, with automatic fallback for older hosts and relays.
+- EE.log changes can wake the reader between periodic checks. Live timings and the overlay layout are unchanged.
+- Choose Update now after checking the version. The app verifies the download, saves a backup and offers a restart.
+
 ## 0.12
 
 - Locked overlays ignore mouse input. Unlock before moving or resetting the overlay.

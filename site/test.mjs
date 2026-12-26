@@ -56,5 +56,18 @@ try{
  assert.equal(await count(),2)
  t+=10000
  assert.equal(await count(),1)
+ const waitForChange=async n=>{
+  const r=await fetch('http://127.0.0.1:'+s.address().port+'/api/live-v1',{method:'POST',
+    headers:{'Content-Type':'application/x-eido-live','X-Eido-Wait':'1'},body:'R'+key+':'+n})
+  return [await r.text(),Number(r.headers.get('X-Eido-Held'))]
+ }
+ const waiting=[1,2,3].map(()=>waitForChange(7))
+ await new Promise(resolve=>setTimeout(resolve,100))
+ await send(8,row)
+ for(const [data,held] of await Promise.all(waiting)){
+   assert.equal(data,'D8:'+row)
+   assert.ok(held>0&&held<1800)
+ }
+ assert.equal((await waitForChange(8))[0],'SAME')
  console.log('relay OK · host + 3 clients')
 }finally{s.close()}

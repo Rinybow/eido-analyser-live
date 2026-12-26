@@ -11,14 +11,35 @@ static int prepare(void){
  if(GetDriveTypeW(root)!=3)return 0;
  memcpy(path+n,L("\\Warframe\\EE.log"),sizeof(L"\\Warframe\\EE.log"));return 1;
 }
+// Directory notifications carry no file contents. The only game file opened is EE.log.
+// Recheck periodically for delayed notifications, missing directories and log rotation.
+static H changes;
+static U nextScan,lastScan;
+static void stopWatching(void){
+ if(changes)FindCloseChangeNotification(changes);
+ changes=NULL;
+ nextScan=0;
+}
+static void startWatching(W*separator){
+ if(changes)return;
+ *separator=0;
+ H handle=FindFirstChangeNotificationW(path,0,1|8|16);
+ *separator='\\';
+ if(handle!=(H)-1)changes=handle;
+}
 static int tail(void){
+ U now=GetTickCount64();
+ if(fileState!=2&&now<nextScan)return 0;
+ lastScan=now;
+ nextScan=now+(changes?750:125);
  W *sep=path;
  while(*sep)sep++;
  if(sep-path<16){fileState=0;return 0;}
  sep-=7;*sep=0;
  D attr=GetFileAttributesW(path);
  *sep='\\';
- if(attr==0xffffffffu||(attr&0x400)||!(attr&0x10)){fileState=0;return 0;}
+ if(attr==0xffffffffu||(attr&0x400)||!(attr&0x10)){stopWatching();fileState=0;return 0;}
+ startWatching(sep);
  H f=CreateFileW(path,0x80000000u,7,NULL,3,0x00200000,NULL);
  fileState=0;
  if(f==(H)-1)return 0;

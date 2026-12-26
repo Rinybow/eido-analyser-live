@@ -135,3 +135,14 @@ API(ole32,void,CoTaskMemFree,H);
 API(user32,int,DrawTextW,H,W*,int,int*,D);
 
 API(kernel32,int,CreateProcessW,W*,W*,H,H,int,D,H,W*,H,H);
+
+API(kernel32,H,FindFirstChangeNotificationW,W*,int,D);
+API(kernel32,int,FindNextChangeNotification,H);
+API(kernel32,int,FindCloseChangeNotification,H);
+API(user32,D,MsgWaitForMultipleObjectsEx,D,H*,D,D,D);
+API(user32,int,PostMessageA,H,D,U,I);
+API(kernel32,H,FindFirstFileW,W*,H);
+API(kernel32,int,FindNextFileW,H,H);
+API(kernel32,int,FindClose,H);
+API(kernel32,int,FileTimeToSystemTime,H,H);
+API(user32,int,PeekMessageA,H,H,D,D,D);

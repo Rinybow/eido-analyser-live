@@ -20,7 +20,7 @@ static char *caption(int id){
  case 24:return toTray?T("Activé","On"):T("Désactivé","Off");
  case 25:return diagnostics?T("Activé","On"):T("Désactivé","Off");
  case 28:return autoCheck?T("Au démarrage · Oui","On startup · On"):T("Au démarrage · Non","On startup · Off");
- case 29:return update==INSTALLED?T("Relancer","Restart"):update==READY||update==WRITE_ERROR?T("Installer","Install"):T("Télécharger","Download");
+ case 29:return update==INSTALLED?T("Relancer","Restart"):update==READY||update==WRITE_ERROR?T("Installer","Install"):T("Mettre à jour","Update now");
  case 26:if(update==CHECKING)return T("Recherche...","Checking...");if(update==CURRENT)return T("À jour","Up to date");return T("Vérifier les mises à jour","Check for updates");
  case 27:return summary?T("Voir les runs","Show runs"):T("Bilan de nuit","Night summary");
  case 8:return locked?T("Position verrouillée","Position locked"):placing?T("Valider la position","Save position"):T("Placer sur l'écran","Place on screen");
@@ -40,7 +40,11 @@ static char *caption(int id){
  case 15:return T("Coller","Paste code");
  case 16:return T("Reconnecter","Reconnect");
  case 17:return compact?T("Statistiques","Statistics"):T("Réduire","Collapse");
- case 18:return preferences?T("Terminé","Done"):available()&&!mode&&!hunting?T("Mise à jour","Update"):T("Réglages","Settings");
+ case 42:return T("Historique","History");
+ case 43:return T("Plus ancien","Older");
+ case 44:return T("Plus récent","Newer");
+ case 45:return T("Actualiser","Refresh");
+ case 18:return browsing?T("Retour","Back"):preferences?T("Terminé","Done"):available()&&!mode&&!hunting?T("Mise à jour","Update"):T("Réglages","Settings");
  case 19:return showClock?T("Activé","On"):T("Désactivé","Off");
  case 20:return T("Réinitialiser la position","Reset position");
  case 21:return T("Confirmer","Confirm");
@@ -59,9 +63,17 @@ static void controls(void){
  for(int i=1;i<=32;i++)ShowWindow(buttons[i],0);
  int width=preferences||compact?738:912;
  for(int i=33;i<=34;i++)SetWindowPos(buttons[i],NULL,width-44*(35-i),0,44,35,0x54);
- for(int i=35;i<=41;i++)ShowWindow(buttons[i],0);
+ for(int i=35;i<=45;i++)ShowWindow(buttons[i],0);
  ShowWindow(box,0);ShowWindow(sourceBox,0);
  if(preferences){
+  if(browsing){
+   place(18,568,22,126);place(45,408,22,142);EnableWindow(buttons[45],!loading);
+   if(!loading&&saved.count){
+    place(43,385,519,145);place(44,540,519,146);
+    EnableWindow(buttons[43],selected+1<saved.count);EnableWindow(buttons[44],selected>0);
+   }
+   return;
+  }
   place(32,26,22,115);place(22,149,22,116);place(30,273,22,249);place(18,568,22,126);
   if(privacy){
    SetWindowPos(sourceBox,NULL,42,183,638,30,0x54);
@@ -69,13 +81,14 @@ static void controls(void){
   }
   if(advanced){
    place(23,42,150,194);place(24,264,150,194);place(25,486,150,194);
-   place(37,42,270,194);place(35,264,270,194);place(36,486,270,194);
+   place(37,42,270,175);place(35,226,270,170);place(36,405,270,148);place(42,562,270,120);
+   EnableWindow(buttons[42],folder[0]!=0);
    EnableWindow(buttons[36],folder[0]!=0);
    place(26,42,451,231);place(28,281,451,203);
    EnableWindow(buttons[26],update!=CHECKING&&update!=FETCHING&&update!=INSTALLED&&update!=RESTORE_ERROR);
    if(available()&&digest[0]){
     place(29,492,451,188);
-    EnableWindow(buttons[29],(update!=READY&&update!=WRITE_ERROR&&update!=INSTALLED)||(!mode&&!hunting));
+    EnableWindow(buttons[29],!mode&&!hunting&&fileState!=2);
    }
    return;
   }
@@ -116,7 +129,9 @@ static void roundBox(H dc,int x,int y,int w,int h,D fill,D edge){
 }
 
 static void panelText(H dc,int x,int y,char*s){label(dc,x,y,tiny,DIM,s);}
+#include "history_panel.h"
 static void paintPreferences(H dc){
+ if(browsing){paintArchive(dc);return;}
  if(privacy){
   roundBox(dc,26,91,670,108,SURFACE,EDGE);
   label(dc,42,104,font,WHITE,T("Accès au jeu","Game access"));
@@ -167,7 +182,7 @@ static void paintPreferences(H dc){
    case CHECKING:statusText=T("Recherche sur GitHub...","Checking GitHub...");break;
    case CURRENT:statusText=T("À jour","Up to date");break;
    case OLDER:statusText=T("Version installée plus récente.","Installed version is newer.");break;
-   case NEWER:statusText=digest[0]?T("Nouvelle version disponible","New version available"):T("Empreinte absente · Téléchargement bloqué","Missing checksum · Download blocked");break;
+   case NEWER:statusText=mode||hunting?T("Quitte la session après la chasse pour installer.","Finish the hunt and leave the session to update."):digest[0]?T("Mettre à jour vérifie puis remplace l’EXE. Sauvegarde incluse.","Update now verifies and replaces the EXE, keeping a backup."):T("Empreinte absente · Téléchargement bloqué","Missing checksum · Download blocked");break;
    case UNAVAILABLE:
     sprintf(lineText,"%s  ·  %s %u",T("Échec de la vérification","Check failed"),lastHttp?"HTTP":"WinHTTP",lastHttp?lastHttp:remoteError);
     statusText=lineText;break;

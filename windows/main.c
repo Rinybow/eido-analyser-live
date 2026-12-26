@@ -2,7 +2,7 @@
 #include "../timing.h"
 #include "tail.h"
 #include "net.h"
-static H win,hud,inst,box,buttons[42],font,big,mono;
+static H win,hud,inst,box,buttons[46],font,big,mono;
 static int local,english=1,placing,standby=1,saveRuns,theme,shown,autoHud=1,hunting,alpha=255,locked,view=-1,lastSeen,netok;
 static int showLast=1,showShrine=1,scaleIndex,online,state,rtt,pendingSummary;
 static char info[200];
@@ -47,7 +47,9 @@ static H tiny,medium;
 static U copied;
 static int copiedId,compact=1,joining,canRead,showClock=1;
 #include "desktop.h"
+#include "history.h"
 #include "archive.h"
+#include "history_io.h"
 #include "overlay.h"
 #include "chrome.h"
 #include "panels.h"
@@ -138,6 +140,8 @@ static void draw(H w){
  EndPaint(w,ps);
 }
 static void tick(void){
+ enter();int historyReady=loaded;loaded=0;leave();
+ if(historyReady){loading=0;if(browsing){controls();InvalidateRect(win,NULL,0);}}
  enter();int done=finished;finished=0;leave();
  if(done){
   update=done;
@@ -164,6 +168,7 @@ static void tick(void){
   hudDirty=(!hunting&&standby)||(showClock&&(!p.day||!phase.day));phase=p;dirty=1;}
  if(copied&&GetTickCount64()>=copied){copied=0;copiedId=0;controls();}
  if(local){
+  if(done==READY)nextScan=0;
   int delta=tail();dirty|=delta;hudDirty|=delta;
   if(old!=fileState&&(old==2||fileState==2))SetTimer(win,1,fileState==2?16:125,NULL);
   if(mode==1&&fileState==1&&(delta||old!=1))snapshot();
@@ -184,7 +189,7 @@ static void tick(void){
  int wasHunting=hunting;
  Run*latestRun=hist.count?hist.runs+hist.count-1:NULL;
  I age=bootUTC?(I)(utc/10000)-11644473600000LL-bootUTC-current:0;
- hunting=latestRun&&!latestRun->exit&&(mode==2||(local&&fileState==1&&age>=-3000&&age<3000000));
+ hunting=latestRun&&!latestRun->exit&&(mode==2||(local&&fileState==1&&age>=-3000&&age<CETUS_NIGHT_MS));
  if(placing&&(hunting||!preferences||advanced||privacy)){
   placing=0;applyLock();prefs(1);controls();redraw();
  }
@@ -224,6 +229,11 @@ static void tick(void){
   else sprintf(info,"%s   /   %s",who,state==2?T("Hôte absent","Host offline"):T("Connexion...","Connecting..."));
  }else sprintf(info,"%s",local?(fileState==1?"Solo   /   EE.log":fileState==2?T("Lecture...","Reading..."):T("EE.log indisponible","EE.log unavailable")):T("EE.log indisponible","EE.log unavailable"));
  if(mode==1&&state==1&&!fileState)sprintf(info,T("En ligne  /  EE.log absent","Online  /  EE.log missing"));
+ if(done==READY&&!mode&&!hunting&&preferences&&advanced&&!browsing&&fileState!=2){
+  update=installUpdate();
+  controls();
+  dirty=1;
+ }
  if(oldCount!=hist.count){if(view>=hist.count)view=-1;if(!preferences&&!joining)controls();}
  if(dirty||old!=fileState){
   InvalidateRect(win,NULL,0);
@@ -244,6 +254,14 @@ static void copyCode(void){
 static void action(int id){
  if(id==34){SendMessageA(win,16,0,0);return;}
  if(id==33){ShowWindow(win,6);return;}
+ if(id==42&&preferences&&advanced&&folder[0]){openArchive();controls();redraw();return;}
+ if(browsing){
+  if(id==18)browsing=0;
+  else if(id==43&&!loading&&selected+1<saved.count)selected++;
+  else if(id==44&&!loading&&selected>0)selected--;
+  else if(id==45&&!loading)openArchive();
+  controls();redraw();return;
+ }
  if(id==31&&preferences&&privacy){
   if(ShellExecuteW(win,L("open"),L("https://github.com/julmaster666/eido-analyser-live"),NULL,NULL,1)<=32)
    MessageBoxA(win,"https://github.com/julmaster666/eido-analyser-live","GitHub",64);
@@ -282,7 +300,7 @@ static void action(int id){
    if(!compact){compact=1;sizeWindow();}
   }
   if(id==3||mode==2){
-   local=id!=3&&canRead;reset();offset=0;fileState=0;view=-1;
+   stopWatching();local=id!=3&&canRead;reset();offset=0;fileState=0;view=-1;
    hunting=0;SetTimer(win,1,125,NULL);
   }
   copiedId=0;copied=0;
@@ -335,8 +353,8 @@ static void action(int id){
  else if(id==29&&available()&&digest[0]){
   if(update==INSTALLED){if(!mode&&!hunting)restartInstalled();}
   else if(update==READY||update==WRITE_ERROR){
-   if(!mode&&!hunting)update=installUpdate();
-  }else checkNow(1);
+   if(!mode&&!hunting&&fileState!=2)update=installUpdate();
+  }else if(!mode&&!hunting)checkNow(1);
  }
  else if(id==27)summary=!summary;
  if((id>=6&&id<=8)||id==12||id==13||id==19||id==20||(id>=23&&id<=25))prefs(1);
@@ -353,7 +371,7 @@ static I proc(H w,D msg,U wp,I lp){
  if((msg==0x133||msg==0x138)&&((H)lp==box||(H)lp==sourceBox)){
   SetTextColor((H)wp,WHITE);SetBkColor((H)wp,0x1d1410);return (I)fieldBrush;
  }
- if(msg==43&&wp>0&&wp<=41&&lp&&((DrawItem*)lp)->id==wp){button((DrawItem*)lp);return 1;}
+ if(msg==43&&wp>0&&wp<=45&&lp&&((DrawItem*)lp)->id==wp){button((DrawItem*)lp);return 1;}
  if(msg==20)return 1;
  if(w==hud&&msg==132)return locked?-1:2;
  if(w==hud&&locked&&(msg==0xa1||msg==0x201||(msg==0x112&&(wp&0xfff0)==0xf010)))return 0;
@@ -364,15 +382,17 @@ static I proc(H w,D msg,U wp,I lp){
    if(y>=0&&y<35&&x<bounds[2]-bounds[0]-88)return 2;
   }
  }
+ if(w==win&&msg==0x8005){tick();return 0;}
  if(msg==275&&w==win){
-  if(wp==2)animate();
+  if(wp==4){KillTimer(win,4);tick();}
+  else if(wp==2)animate();
   else if(wp==3){
    if(!shown||!reveal||GetTickCount64()-reveal>=140){reveal=0;KillTimer(win,3);}
    if(shown)renderHud();
   }else if(wp==1)tick();
   return 0;
  }
- if(w==win&&msg==273&&wp>0&&wp<=41&&lp&&(H)lp==buttons[wp]){action((int)wp);return 0;}
+ if(w==win&&msg==273&&wp>0&&wp<=45&&lp&&(H)lp==buttons[wp]){action((int)wp);return 0;}
  return DefWindowProcA(w,msg,wp,lp);
 }
 static void btn(int id,int x,int y,int width){
@@ -395,10 +415,11 @@ void start(void){
  hudFont=CreateFontA(-20,0,0,0,700,0,0,0,1,0,0,4,0,"Segoe UI");
  hudDigits=CreateFontA(-17,0,0,0,700,0,0,0,1,0,0,4,0,"Consolas");
  hudSmall=CreateFontA(-17,0,0,0,700,0,0,0,1,0,0,4,0,"Segoe UI");
+ notificationWindow=win;
  wake=CreateEventA(NULL,0,0,NULL);
  H thread=wake?CreateThread(NULL,0,worker,NULL,0,NULL):NULL;
  if(thread){netok=1;CloseHandle(thread);}
- for(int i=1;i<=41;i++)btn(i,0,0,10);
+ for(int i=1;i<=45;i++)btn(i,0,0,10);
  D dark=1;DwmSetWindowAttribute(win,20,&dark,sizeof dark);
  fieldBrush=CreateSolidBrush(0x1d1410);
  sourceBox=CreateWindowExA(0,"EDIT","",0x40010880,0,0,10,30,win,(H)51,inst,NULL);
@@ -407,7 +428,21 @@ void start(void){
  SendMessageA(box,48,(U)mono,1);SendMessageA(box,197,120,0);
  if(!box||!sourceBox||!fieldBrush)ExitProcess(6);
  CoInitializeEx(NULL,2);prefs(0);loadFolder();if(autoCheck)checkNow(0);canRead=prepare();local=canRead;if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");controls();tick();ShowWindow(win,1);SetTimer(win,1,125,NULL);
- U message[12];while(GetMessageA(message,NULL,0,0)>0){
+ U message[12];
+ for(;;){
+  if(changes){
+   // MWMO_INPUTAVAILABLE: messages already seen by a modal dialog count too.
+   D eventId=MsgWaitForMultipleObjectsEx(1,&changes,0xffffffffu,0x04ff,4);
+   if(eventId==0){
+    if(!FindNextChangeNotification(changes))stopWatching();
+    nextScan=0;
+    if(GetTickCount64()-lastScan>=16)tick();
+    else SetTimer(win,4,16,NULL);
+    // Bound redraws during heavy logging; the timer drains remaining data.
+    if(!PeekMessageA(message,NULL,0,0,0))continue;
+   }else if(eventId!=1)stopWatching();
+  }
+  if(GetMessageA(message,NULL,0,0)<=0)break;
   if((D)message[1]==256&&message[2]==27&&placing){action(8);continue;}
   if((D)message[1]==256&&message[2]==27&&(joining||preferences)){action(preferences?18:4);continue;}
   if((D)message[1]==256&&message[2]==13&&GetFocus()==box&&joining){action(21);continue;}
