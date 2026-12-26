@@ -1,6 +1,5 @@
 # Eido Analyser
 
-Track Warframe Eidolon hunts solo or with up to three teammates. See limb splits, Capshot and Shrine times as you play, then review your runs after the hunt.
 
 **[Download v0.13.0 for Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.13-Windows-x64.zip)** · [What's new](CHANGELOG.md) · English / Français
 
