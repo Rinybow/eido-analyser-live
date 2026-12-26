@@ -401,7 +401,13 @@ static void btn(int id,int x,int y,int width){
  buttons[id]=b;originals[id]=(H)SetWindowLongPtrA(b,-4,(I)hoverProc);SendMessageA(b,0x30,(U)font,1);
 }
 static H makefont(int px,int weight,char*face){return CreateFontA(-px,0,0,0,weight,0,0,0,1,0,0,5,0,face);}
-void start(void){
+// This freestanding executable has no C runtime startup to initialize GCC's guard.
+U __stack_chk_guard;
+__attribute__((noreturn,no_stack_protector)) void __stack_chk_fail(void){
+ ExitProcess(0xc0000409u);
+ __builtin_trap();
+}
+static __attribute__((noinline)) void runApp(void){
  char probe[33];
  if(!viewerCode("00000000000000000000000000000000",probe)||strcmp(probe,"977ab04ba641947e2831ba552048b4bf"))ExitProcess(3);
  SetProcessDPIAware();inst=GetModuleHandleA(NULL);
@@ -448,5 +454,12 @@ void start(void){
   if((D)message[1]==256&&message[2]==13&&GetFocus()==box&&joining){action(21);continue;}
   if(!IsDialogMessageA(win,message)){TranslateMessage(message);DispatchMessageA(message);}
  }
+ ExitProcess(0);
+}
+
+__attribute__((no_stack_protector)) void start(void){
+ if(BCryptGenRandom(NULL,(unsigned char*)&__stack_chk_guard,sizeof __stack_chk_guard,2)
+    ||!__stack_chk_guard){ExitProcess(7);return;}
+ runApp();
  ExitProcess(0);
 }

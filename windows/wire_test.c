@@ -12,6 +12,8 @@ int main(void){
  }
  if(encode(&a)>9000||!decode(out,&b)||b.count!=16||b.runs[15].boss[2].points[4]!=1999999999)return 1;
  if(decode("1,2,3;",&b)||decode("abc",&b)||decode("2000000000,",&b))return 2;
+ if(clientDelay(1800,0,1)!=25||clientDelay(0,1,1)!=25||
+    clientDelay(0,0,1)!=150||clientDelay(0,0,0)!=450)return 19;
  int delay=500;
  for(int i=0;i<8;i++)if(retry(&delay,0,0)!=(i<4?500<<i:8000))return 3;
  if(retry(&delay,1,0)!=450||delay!=500||retry(&delay,2,0)!=1500)return 4;

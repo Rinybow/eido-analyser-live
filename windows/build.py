@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as d:
   r=subprocess.run(['ld','-mi386pep','--dll','--out-implib',path+'.a',path+'.def','-o',path+'.dll'],capture_output=True)
   if not os.path.isfile(path+'.a'):raise RuntimeError(r.stderr)
   archives.append(path+'.a')
- flags='-fexec-charset=WINDOWS-1252 -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-parameter -fshort-wchar -mabi=ms -mno-red-zone -fno-ident -fno-asynchronous-unwind-tables -fno-stack-protector -fno-jump-tables -fno-tree-switch-conversion -ffreestanding -fpie -fno-merge-constants -Wframe-larger-than=3000'.split()
+ flags='-fexec-charset=WINDOWS-1252 -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-parameter -fshort-wchar -mabi=ms -mno-red-zone -fno-ident -fno-asynchronous-unwind-tables -fstack-protector-strong -mstack-protector-guard=global -fno-jump-tables -fno-tree-switch-conversion -ffreestanding -fpie -fno-merge-constants -Wframe-larger-than=3000'.split()
  subprocess.run(['gcc',*flags,'-c','main.c','-o',d+'/main.o'],check=True)
  from resources import resources
  rva=0

@@ -79,8 +79,9 @@ static int event(char*s){
  if(*s=='.'){s++;for(int k=100;*s>='0'&&*s<='9';k/=10)t+=(*s++-'0')*k;}
  if(!bootUTC&&!strncmp(s," Sys [Diag]: Current time:",26)){char*utc=strstr(s,"[UTC: ");if(utc)bootUTC=bootTime(utc+6,t);}
  if(*s==' '&&(s[1]=='S'||s[1]=='G'))roster(s,t);
- if(strncmp(s," Script [Info]: ",16))return 0;
- s+=sizeof(" Script [Info]: ")-1;
+ static const char prefix[]=" Script [Info]: ";
+ if(strncmp(s,prefix,sizeof prefix-1))return 0;
+ s+=sizeof prefix-1;
  observeClock(s,t);
  if(!strncmp(s,"EidolonMP.lua: EIDOLONMP: Finalize Eidolon transition",53)){arrival=t;return closeEncounter(0);}
  if(!strcmp(s,"TeralystEncounter.lua: Starting Teralyst Encounter")){
@@ -106,16 +107,20 @@ static int event(char*s){
    Boss*b=&r->boss[++boss];b->spawn=t;b->shrine=shrine;memcpy(b->shards,shards,sizeof shards);shrine=0;memset(shards,0,sizeof shards);return 1;
   }
  }
- if(boss<0||strncmp(s,"TeralystAvatarScript.lua: ",26))return 0;
+ static const char avatar[]="TeralystAvatarScript.lua: ";
+ if(boss<0||strncmp(s,avatar,sizeof avatar-1))return 0;
+ const char *action=s+sizeof avatar-1;
  Boss*b=&r->boss[boss];if(b->end||t<b->spawn)return 0;
- if(!strcmp(s+26,"Weakpoint Destroyed")){
+ if(!strcmp(action,"Weakpoint Destroyed")){
   for(int i=0;i<(boss?6:4);i++){
    if(b->points[i]>=t)return 0;
    if(!b->points[i]){b->points[i]=t;return 1;}
   }
  }
- if(!strcmp(s+26,"Teralyst Captured")||!strcmp(s+26,"Teralyst Killed")||!strcmp(s+26,"Teralyst Dead")){
-  b->end=t;b->result=s[35]=='C'?1:2;return 1;
+ if(!strcmp(action,"Teralyst Captured")||!strcmp(action,"Teralyst Killed")||!strcmp(action,"Teralyst Dead")){
+  b->end=t;
+  b->result=!strcmp(action,"Teralyst Captured")?1:2;
+  return 1;
  }
  return 0;
 }

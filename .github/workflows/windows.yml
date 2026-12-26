@@ -230,7 +230,7 @@ jobs:
             } finally { if (!$test.HasExited) { $test.CloseMainWindow() | Out-Null } }
           }
 
-          if ('${{ matrix.folder }}' -eq 'downloads' -and '${{ github.ref_name }}' -eq 'main') {
+          if ('${{ matrix.folder }}' -eq 'downloads' -and $env:GITHUB_REF_NAME -eq 'main') {
             Clear-Content $file
             Expand-Archive '.\Eido-Analyser-0.12-Windows-x64.zip' -DestinationPath '.\previous'
             $exe = '.\previous\Eido Analyser.exe'

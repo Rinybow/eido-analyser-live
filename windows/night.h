@@ -32,6 +32,11 @@ static Summary summarize(History*h){
  if(s.full)s.average=(int)((sum+s.full/2)/s.full);
  return s;
 }
+static int clientDelay(int heldMs,int newRevision,int activeRun){
+ // Immediately renew a completed long poll, with a floor against request loops.
+ if(heldMs||newRevision)return 25;
+ return activeRun?150:450;
+}
 static int retry(int *delay,int state,int hostingMode){
  if(state){*delay=500;return hostingMode?4000:state==2?1500:450;}
  int wait=*delay;

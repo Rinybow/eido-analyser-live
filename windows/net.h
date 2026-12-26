@@ -133,7 +133,7 @@ static D worker(H unused){
   if(state==1&&m==2){
    // Long polls return on change. On an older relay poll fastest during a hunt.
    int activeRun=copyNet.count&&!copyNet.runs[copyNet.count-1].exit;
-   wait=heldMs||changed?25:activeRun?150:650;
+   wait=clientDelay(heldMs,changed,activeRun);
   }
   // Coalesce host changes during outages without skipping backoff.
   if(!state&&m==1){

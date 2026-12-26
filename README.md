@@ -53,4 +53,19 @@ Sharing requires the matching relay at the HTTPS host in `windows/net.h`.
 
 ## Timing
 
-Integer milliseconds. Limb offset 17186. Capshot uses 48099 ms, matching the website. Negative splits are preserved.
+All times use integer milliseconds. These calibration values match the 0.12 parser. Check them against new logs after animation changes.
+
+| Split | Calculation |
+| --- | --- |
+| Water | First weakpoint minus spawn |
+| Limb | Interval between consecutive weakpoints minus 17,186 ms |
+| Capshot | Capture or kill minus final weakpoint minus 48,099 ms |
+| Last Limb | Final weakpoint minus run start |
+| Shrine | Shrine enabled minus previous capture minus 15,000 ms |
+| Real time | Hydrolyst finish minus encounter start plus 15,000 ms |
+
+Negative splits are preserved. The 48,109 ms legacy reference is available to replay tests only.
+
+## Live transport
+
+Windows directory notifications wake the reader without scanning other files. A periodic read covers delayed notifications. Clients opt into a bounded wait of up to 1.8 s for the next revision. The relay answers immediately when the host publishes a change. Older relays use a 150 ms retry interval in a hunt and 450 ms outside. No additional port or account is required.
