@@ -1,29 +1,40 @@
 # Eido Analyser
 
+See **Water, limb splits, Capshot and Shrine** in a transparent overlay while you hunt Eidolons in Warframe. Track a single Teralyst or a full night of tricaps, solo or with up to three teammates.
 
 **[Download v0.13.0 for Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.13-Windows-x64.zip)** · [What's new](CHANGELOG.md) · English / Français
 
+**EE.log is read-only.** Eido Analyser reads only one game file, `%LOCALAPPDATA%\Warframe\EE.log`. It never writes to the log or modifies game files. It does not read game memory, inject code or automate inputs.
+
+Eido Analyser is an independent community project. It is not affiliated with or endorsed by Digital Extremes (DE), the developer of Warframe.
+
 ![Illustration of the solo dashboard and transparent Gantulyst overlay with sample timings for run 4](docs/preview.svg)
 
-*Illustrated preview · Sample timings from the built-in overlay demo.*
+*Illustration with sample timings. Try it without launching Warframe in **Settings → General → Place on screen**.*
 
-## Quick start
+## Start a hunt
 
-Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned executable. No administrator rights required.
+Extract the ZIP and open `Eido Analyser.exe`. No installation, account or administrator rights required.
 
-| Play mode | Getting started |
-| --- | --- |
-| Solo | Launch the app and start hunting. No code needed. |
-| Host | Select **Create session** → **Copy code**. Share one code with your squad. |
-| Client | Select **Join session** → **Paste code** → **Confirm**. |
+| Mode | What to do | What gets shared |
+| --- | --- | --- |
+| Solo | Start hunting. Solo is the default. | Your runs stay on your PC. |
+| Host | **Create session** → **Copy code**. | The relay receives timings and results for up to 16 recent runs. Anyone with the code can view them. |
+| Client | **Join session** → **Paste code** → **Confirm**. | The app stops reading your log and displays the host’s timings. |
 
-**Before your hunt** · Open **Settings → General → Place on screen** to preview and position the overlay without launching Warframe.
+After a hunt, open **Statistics → Night summary** to compare your best and average times. Teralyst-only runs and tricaps are counted separately.
 
-## Sessions and privacy
+## Privacy and transparency
 
-- **Automatic solo** starts on launch and follows `%LOCALAPPDATA%\Warframe\EE.log` read-only. No upload.
-- **Create session** immediately generates a session code locally and publishes the latest window of up to 16 runs over HTTPS. Share the same code with all three teammates. Anyone with the code can view the timings. Leaving returns to automatic solo.
-- **Join session** → **Paste code** → **Confirm**. Local reading stops once the client joins.
+- **On your PC** — The app saves preferences in the Windows registry. Optional CSV backups go to a folder you choose. Installing an update writes a new executable and keeps the previous one as a backup.
+- **Online** — Player names and raw log lines never leave your PC. The relay sees connection metadata. Update checks contact GitHub without sending your log or session code.
+- **Verify it yourself** — Open **Settings → Privacy & Security** to see the file path and connection status. Review the [log reader](windows/tail.h), [network code](windows/net.h) and [CSV writer](windows/archive.h).
+
+The Windows executable is unsigned. SHA-256 checks detect file corruption. They do not authenticate the publisher. Use is at your own risk.
+
+<details>
+<summary>Overlay controls, history and updates</summary>
+
 - **Auto overlay** is on by default. **Before hunt** shows status and the Cetus countdown between hunts, including on the desktop. Green means the local log or live link is available. Amber means waiting. An estimated timer starts with ~. Disable it in Settings → General. Drag the text to move it. Unlock in Settings before moving or resetting the overlay.
 
 A time sample from the Plains anchors the Cetus estimate when available. Use **Copy code** in the host window. No browser required.
@@ -50,7 +61,10 @@ Live session history lasts until stop, log rotation or exit. Squad names stay lo
 - On network failure, retries back off from 0.5 to 8 seconds. Clients request the full available window after a disconnect. The host must still have the data.
 - Display preferences use HKCU\\Software\\EidoAnalyser. Diagnostics retain eight connection events in memory only. No account, admin rights, injection or input automation. The relay sees connection metadata and numeric records. Keep the session code private.
 
-Unofficial tool. No endorsement or guarantee against sanctions.
+</details>
+
+<details>
+<summary>Build instructions, timing formulas and network details</summary>
 
 ## Build
 
@@ -84,3 +98,5 @@ Negative splits are preserved. The 48,109 ms legacy reference is available to re
 ## Live transport
 
 Windows directory notifications wake the reader without scanning other files. A periodic read covers delayed notifications. Clients opt into a bounded wait of up to 1.8 s for the next revision. The relay answers immediately when the host publishes a change. Older relays use a 150 ms retry interval in a hunt and 450 ms outside. No additional port or account is required.
+
+</details>
