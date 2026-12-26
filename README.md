@@ -1,36 +1,24 @@
 # Eido Analyser
 
-See **Water, limb splits, Capshot and Shrine** in a transparent overlay while you hunt Eidolons in Warframe. Track a single Teralyst or a full night of tricaps, solo or with up to three teammates.
+**Live Eidolon timings for Warframe, solo or with your squad.** See Water, limb splits, Last Limb, Shrine and Capshot in a transparent overlay. Follow one Teralyst or a full night of tricaps.
 
-**[Download v0.13.0 for Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.13-Windows-x64.zip)** · [What's new](CHANGELOG.md) · English / Français
-
-**EE.log is read-only.** Eido Analyser reads only one game file, `%LOCALAPPDATA%\Warframe\EE.log`. It never writes to the log or modifies game files. It does not read game memory, inject code or automate inputs.
-
-Eido Analyser is an independent community project. It is not affiliated with or endorsed by Digital Extremes (DE), the developer of Warframe.
+**[Download v0.13.0 for Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.13-Windows-x64.zip)** · [What's new](CHANGELOG.md) · English / Français · [Privacy & security](#privacy--security)
 
 ![Illustration of the solo dashboard and transparent Gantulyst overlay with sample timings for run 4](docs/preview.svg)
 
-*Illustration with sample timings. Try it without launching Warframe in **Settings → General → Place on screen**.*
+*Illustrated preview with sample timings.* **Try it without Warframe** under **Settings → General → Place on screen**.
 
 ## Start a hunt
 
 Extract the ZIP and open `Eido Analyser.exe`. No installation, account or administrator rights required.
 
-| Mode | What to do | What gets shared |
-| --- | --- | --- |
-| Solo | Start hunting. Solo is the default. | Your runs stay on your PC. |
-| Host | **Create session** → **Copy code**. | The relay receives timings and results for up to 16 recent runs. Anyone with the code can view them. |
-| Client | **Join session** → **Paste code** → **Confirm**. | The app stops reading your log and displays the host’s timings. |
+| Mode | How to start |
+| --- | --- |
+| **Solo** | Start hunting. Your runs stay on your PC. |
+| **Host** | Select **Create session** → **Copy code**. Share one code with up to three teammates. |
+| **Client** | Select **Join session** → **Paste code** → **Confirm**. The app stops reading your log and shows the host’s timings. |
 
-After a hunt, open **Statistics → Night summary** to compare your best and average times. Teralyst-only runs and tricaps are counted separately.
-
-## Privacy and transparency
-
-- **On your PC** — The app saves preferences in the Windows registry. Optional CSV backups go to a folder you choose. Installing an update writes a new executable and keeps the previous one as a backup.
-- **Online** — Player names and raw log lines never leave your PC. The relay sees connection metadata. Update checks contact GitHub without sending your log or session code.
-- **Verify it yourself** — Open **Settings → Privacy & Security** to see the file path and connection status. Review the [log reader](windows/tail.h), [network code](windows/net.h) and [CSV writer](windows/archive.h).
-
-The Windows executable is unsigned. SHA-256 checks detect file corruption. They do not authenticate the publisher. Use is at your own risk.
+**After a hunt**, open **Statistics → Night summary** for best and average times. Teralyst runs and tricaps are counted separately. Find saved runs under **Settings → Options → History** if you enabled CSV backups.
 
 <details>
 <summary>Overlay controls, history and updates</summary>
@@ -100,3 +88,28 @@ Negative splits are preserved. The 48,109 ms legacy reference is available to re
 Windows directory notifications wake the reader without scanning other files. A periodic read covers delayed notifications. Clients opt into a bounded wait of up to 1.8 s for the next revision. The relay answers immediately when the host publishes a change. Older relays use a 150 ms retry interval in a hunt and 450 ms outside. No additional port or account is required.
 
 </details>
+
+## Privacy & security
+
+**The only Warframe file Eido Analyser reads is `%LOCALAPPDATA%\Warframe\EE.log`.** Check the path and connection status in **Settings → Privacy & Security**.
+
+| | What the app does |
+| --- | --- |
+| ✅ **Read-only log** | Opens [`EE.log`](windows/tail.h) for reading only. Never writes to it. |
+| ✅ **Game files** | Leaves Warframe files unchanged. No code injection or automated inputs. |
+| ✅ **Game memory** | Calculates timings from log events without reading or writing game memory. |
+| ✅ **View-only code** | The session code lets people view shared results. It gives them no remote control over your PC. |
+| ✅ **Host access** | The host’s [private publishing key](windows/session.h) stays separate from the shared code. |
+| ✅ **Player privacy** | The app never uploads your log, raw log lines or player names. |
+| ✅ **HTTPS** | Uses encrypted connections for [live sessions](windows/net.h) and [GitHub updates](windows/desktop.h). |
+| ✅ **Update integrity** | Checks the downloaded executable against the published SHA-256 hash before installing it. |
+
+**When you host**, the relay receives connection metadata, timings and results for up to 16 recent runs. Anyone with the code can view those results. Share it only with your squad.
+
+**On your PC**, the app saves settings in the Windows registry and optional [CSV backups](windows/archive.h) in a folder you choose. Updates keep a backup of the previous executable.
+
+**The executable is unsigned.** SHA-256 detects download corruption. It cannot verify the publisher’s identity.
+
+---
+
+*Eido Analyser is an independent community tool. It is not affiliated with or endorsed by Digital Extremes (DE), the developer of Warframe. No third-party tool can guarantee protection from account sanctions.*
