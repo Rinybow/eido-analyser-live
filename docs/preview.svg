@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="510" viewBox="0 0 1280 510" font-family="Segoe UI, Arial, sans-serif">
+<title>Eido Analyser v0.13.0 — solo dashboard and overlay preview</title>
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#081322"/><stop offset=".7" stop-color="#245267"/><stop offset="1" stop-color="#81c6bf"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#bafbf5" stop-opacity=".5"/><stop offset="1" stop-color="#87cfdc" stop-opacity="0"/></radialGradient>
+<clipPath id="frame"><rect width="1280" height="510" rx="20"/></clipPath></defs>
+<g clip-path="url(#frame)"><rect width="1280" height="510" fill="url(#sky)"/>
+<circle cx="1120" cy="382" r="220" fill="url(#glow)"/>
+<circle cx="1120" cy="382" r="57" fill="#c6eee9"/>
+<circle cx="228" cy="12" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="457" cy="71" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="1209" cy="216" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="191" cy="111" r="0.8" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="1149" cy="101" r="1.3" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="919" cy="301" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="326" cy="357" r="1.3" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="569" cy="79" r="0.8" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="209" cy="47" r="1.3" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="735" cy="176" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="940" cy="274" r="0.6" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="161" cy="282" r="1" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="1182" cy="98" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="466" cy="148" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="206" cy="194" r="1" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="747" cy="83" r="1" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="429" cy="343" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="1247" cy="325" r="0.8" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="334" cy="236" r="1.3" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="1140" cy="112" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="469" cy="16" r="1" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="548" cy="33" r="0.8" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="435" cy="335" r="1.3" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="939" cy="73" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="505" cy="287" r="1" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="1195" cy="204" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="283" cy="260" r="1.3" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="96" cy="56" r="0.8" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="864" cy="305" r="0.6" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="781" cy="305" r="1.3" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="1133" cy="5" r="0.6" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="696" cy="57" r="1" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="323" cy="232" r="0.6" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="1025" cy="91" r="0.6" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="1039" cy="311" r="0.8" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="765" cy="82" r="0.6" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="1000" cy="9" r="0.6" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="629" cy="122" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="1161" cy="40" r="0.6" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="141" cy="272" r="0.8" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="973" cy="281" r="0.8" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="1080" cy="310" r="1.3" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="1104" cy="353" r="0.8" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="817" cy="343" r="1" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="1059" cy="231" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="460" cy="32" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="1204" cy="283" r="0.8" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="14" cy="36" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="138" cy="16" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="1052" cy="121" r="1" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="438" cy="276" r="0.8" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="497" cy="242" r="1.3" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="193" cy="49" r="1.3" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="867" cy="210" r="1.3" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="201" cy="31" r="1.3" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="223" cy="127" r="0.8" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="1098" cy="229" r="0.8" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="375" cy="142" r="1.3" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="154" cy="226" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="1107" cy="7" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="340" cy="208" r="1.3" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="437" cy="205" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="776" cy="1" r="1.3" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="931" cy="146" r="1.3" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="317" cy="97" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="119" cy="296" r="0.6" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="117" cy="25" r="1.3" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="116" cy="260" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="140" cy="304" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="826" cy="61" r="0.8" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="1268" cy="41" r="1.3" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="534" cy="104" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="543" cy="202" r="0.8" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="936" cy="161" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="938" cy="318" r="0.6" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="1101" cy="109" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="714" cy="35" r="0.8" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="583" cy="80" r="1.3" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="1252" cy="334" r="0.6" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="212" cy="68" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="219" cy="283" r="0.8" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="577" cy="309" r="0.8" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="416" cy="351" r="1" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="514" cy="26" r="0.6" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="566" cy="22" r="0.6" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="267" cy="326" r="1" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="904" cy="282" r="1.3" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="229" cy="38" r="0.8" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="756" cy="298" r="0.8" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="261" cy="21" r="1" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="81" cy="183" r="0.8" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="210" cy="181" r="1.3" fill="#b9f4f4" opacity="0.4"/>
+<circle cx="484" cy="83" r="0.8" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="50" cy="91" r="1" fill="#b9f4f4" opacity="0.7"/>
+<circle cx="508" cy="136" r="0.8" fill="#b9f4f4" opacity="0.4"/>
+<path fill="#28505e" d="M0 400L692 302 858 355 899 348 1010 409 1092 423 1210 374 1230 380 1280 338V510H0Z"/>
+<path fill="#163343" d="M0 352L750 326 818 369 852 364 932 405 1001 417 1040 440 1180 437 1280 380V510H0Z"/>
+<path fill="#0b1c2a" d="M0 411L806 385 874 425 905 422 1045 474 1155 465 1280 408V510H0Z"/>
+<path stroke="#46747e" stroke-width="2" d="M1015 444h151m-121 7h93m-58 7h44"/>
+<g transform="translate(40 41)">
+<rect x="0" y="7" width="738" height="428" rx="14" fill="#07101b" stroke="none"/>
+<rect x="0" y="0" width="738" height="428" rx="13" fill="#090e19" stroke="#466072"/>
+<rect x="1" y="1" width="736" height="34" rx="8" fill="#111b2b" stroke="none"/>
+<path stroke="#bed7dd" d="M659 18h13 M702 12l12 12m0-12l-12 12"/><path fill="#74e6de" d="M24 6l10 12-10 11-10-11zm0 6-5 6 5 5 5-5z" fill-rule="evenodd"/>
+<text x="46" y="23" font-size="14" fill="#f1f6f9" font-weight="400" >Eido Analyser</text>
+<text x="151" y="23" font-size="14" fill="#97aec4" font-weight="400" >v0.13.0</text>
+<text x="36" y="80" font-size="29" fill="#f1f6f9" font-weight="700" >Eido Analyser</text>
+<text x="36" y="109" font-size="17" fill="#97aec4" font-weight="400" >Solo   /   EE.log</text>
+<text x="314" y="72" font-size="14" fill="#74e6de" font-weight="600" >DAWN IN</text>
+<text x="451" y="74" font-size="22" fill="#f1f6f9" font-weight="600" >18:42</text>
+<path fill="#74e6de" d="M298 56a10 10 0 1 0 7 15q-13 0-7-15"/>
+<rect x="314" y="84" width="239" height="3" rx="8" fill="#1b2b41" stroke="none"/>
+<rect x="314" y="84" width="150" height="3" rx="8" fill="#74e6de" stroke="none"/>
+<text x="314" y="107" font-size="14" fill="#97aec4" font-weight="400" >Cetus  /  EE.log</text>
+<rect x="576" y="61" width="126" height="40" rx="8" fill="#1b2b41" stroke="#2a4158"/>
+<text x="639.0" y="87" font-size="16" fill="#f1f6f9" font-weight="500" text-anchor="middle">Settings</text>
+<rect x="36" y="128" width="666" height="184" rx="8" fill="#111b2b" stroke="#2a4158"/>
+<text x="52" y="166" font-size="21" fill="#f1f6f9" font-weight="600" >Automatic solo</text>
+<rect x="52" y="191" width="310" height="40" rx="8" fill="#74e6de" stroke="#74e6de"/>
+<text x="207.0" y="217" font-size="16" fill="#090e19" font-weight="500" text-anchor="middle">Create session</text>
+<rect x="374" y="191" width="312" height="40" rx="8" fill="#1b2b41" stroke="#2a4158"/>
+<text x="530.0" y="217" font-size="16" fill="#f1f6f9" font-weight="500" text-anchor="middle">Join session</text>
+<text x="52" y="262" font-size="14" fill="#97aec4" font-weight="400" >Creating a session shares up to 16 runs of timings and results over 50 minutes via the relay.</text>
+<text x="52" y="286" font-size="14" fill="#97aec4" font-weight="400" >Anyone with the code can view them. No names or raw log lines.</text>
+<text x="36" y="352" font-size="17" fill="#f1f6f9" font-weight="400" >Read-only   /   EE.log</text>
+<text x="36" y="377" font-size="14" fill="#97aec4" font-weight="400" >Only EE.log is read for timings. No game files are modified.</text>
+<rect x="501" y="332" width="201" height="40" rx="8" fill="#1b2b41" stroke="#2a4158"/>
+<text x="601.5" y="358" font-size="16" fill="#f1f6f9" font-weight="500" text-anchor="middle">Statistics</text>
+</g><g transform="translate(824 130)">
+<text x="5" y="0" font-size="14" fill="#74e6de" font-weight="700" letter-spacing="3">OVERLAY PREVIEW</text>
+<g transform="translate(0 32) scale(1.16)" stroke="#06101b" stroke-width="2.1" paint-order="stroke" stroke-linejoin="round">
+<text x="5" y="21" font-size="21" fill="#f1f6f9" font-weight="700" >Gantulyst</text>
+<text x="151" y="21" font-size="16" fill="#f1f6f9" font-weight="600" >Run #4</text>
+<text x="281" y="21" font-size="17" fill="#f1f6f9" font-weight="700" >18:42</text>
+<path fill="white" d="M267 6a8 8 0 1 0 6 12q-10 0-6-12"/>
+<text x="5" y="46" font-size="16" fill="#ffe69d" font-weight="700" >Water</text>
+<text x="91" y="46" font-size="16" fill="#ffe69d" font-weight="700" >0.669</text>
+<text x="187" y="46" font-size="16" fill="#ffe69d" font-weight="700" >Capshot</text>
+<text x="271" y="46" font-size="16" fill="#ffe69d" font-weight="700" >-0.014</text>
+<text x="5" y="71" font-size="16" fill="#f1f6f9" font-weight="700" >0.012</text>
+<text x="76" y="71" font-size="16" fill="#f1f6f9" font-weight="700" >0.045</text>
+<text x="147" y="71" font-size="16" fill="#f1f6f9" font-weight="700" >0.081</text>
+<text x="218" y="71" font-size="16" fill="#f1f6f9" font-weight="700" >0.023</text>
+<text x="289" y="71" font-size="16" fill="#f1f6f9" font-weight="700" >0.052</text>
+<text x="5" y="96" font-size="16" fill="#ffe69d" font-weight="700" >Last Limb</text>
+<text x="91" y="96" font-size="16" fill="#ffe69d" font-weight="700" >4:02.272</text>
+<text x="187" y="96" font-size="16" fill="#ffe69d" font-weight="700" >Shrine</text>
+<text x="252" y="96" font-size="16" fill="#ffe69d" font-weight="700" >10.473</text>
+</g></g></g></svg>

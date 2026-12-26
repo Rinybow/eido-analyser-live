@@ -1,10 +1,26 @@
 # Eido Analyser
 
-[Download Eido Analyser 0.13 · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.13-Windows-x64.zip) · [Changelog](CHANGELOG.md)
+Track Warframe Eidolon hunts solo or with up to three teammates. See limb splits, Capshot and Shrine times as you play, then review your runs after the hunt.
 
-Track Eidolon timings on Windows, solo or with a squad.
+**[Download v0.13.0 for Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.13-Windows-x64.zip)** · [What's new](CHANGELOG.md) · English / Français
+
+![Illustration of the solo dashboard and transparent Gantulyst overlay with sample timings for run 4](docs/preview.svg)
+
+*Illustrated preview · Sample timings from the built-in overlay demo.*
+
+## Quick start
 
 Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned executable. No administrator rights required.
+
+| Play mode | Getting started |
+| --- | --- |
+| Solo | Launch the app and start hunting. No code needed. |
+| Host | Select **Create session** → **Copy code**. Share one code with your squad. |
+| Client | Select **Join session** → **Paste code** → **Confirm**. |
+
+**Before your hunt** · Open **Settings → General → Place on screen** to preview and position the overlay without launching Warframe.
+
+## Sessions and privacy
 
 - **Automatic solo** starts on launch and follows `%LOCALAPPDATA%\Warframe\EE.log` read-only. No upload.
 - **Create session** immediately generates a session code locally and publishes the latest window of up to 16 runs over HTTPS. Share the same code with all three teammates. Anyone with the code can view the timings. Leaving returns to automatic solo.
