@@ -263,8 +263,10 @@ static void action(int id){
   controls();redraw();return;
  }
  if(id==31&&preferences&&privacy){
-  if(ShellExecuteW(win,L("open"),L("https://github.com/julmaster666/eido-analyser-live"),NULL,NULL,1)<=32)
-   MessageBoxA(win,"https://github.com/julmaster666/eido-analyser-live","GitHub",64);
+  if(openingSource)return;
+  H worker=CreateThread(NULL,0,resolveSource,win,0,NULL);
+  if(worker){openingSource=1;CloseHandle(worker);}
+  else MessageBoxA(win,T("GitHub indisponible","GitHub unavailable"),"Eido Analyser",16);
   return;
  }
  if(id==18){privacy=0;advanced=!preferences&&!mode&&!hunting&&available();preferences=!preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
@@ -381,6 +383,12 @@ static I proc(H w,D msg,U wp,I lp){
    int y=(short)(lp>>16)-bounds[1],x=(short)lp-bounds[0];
    if(y>=0&&y<35&&x<bounds[2]-bounds[0]-88)return 2;
   }
+ }
+ if(w==win&&msg==0x8006&&openingSource){
+  openingSource=0;
+  if(!wp||ShellExecuteW(win,L("open"),sourceUrl,NULL,NULL,1)<=32)
+   MessageBoxA(win,T("GitHub indisponible","GitHub unavailable"),"Eido Analyser",16);
+  return 0;
  }
  if(w==win&&msg==0x8005){tick();return 0;}
  if(msg==275&&w==win){

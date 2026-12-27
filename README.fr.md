@@ -2,7 +2,7 @@
 
 **Suis tes temps de chasse aux Eidolons en direct sur Warframe, en solo ou en escouade.** L’overlay transparent affiche Water, les temps entre chaque membre, Last Limb, Shrine et Capshot. Tu peux suivre un seul Teralyst ou enchaîner les tricaps toute la nuit.
 
-**[Télécharger la v0.13.0 pour Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.13-Windows-x64.zip)** · [Nouveautés en anglais](CHANGELOG.md) · [English](README.md) / [Français](README.fr.md) · [Confidentialité et sécurité](#confidentialité-et-sécurité)
+**[Télécharger la v0.13.1 pour Windows x64](downloads/Eido-Analyser-0.13.1-Windows-x64.zip?raw=1)** · [Nouveautés en anglais](CHANGELOG.md) · [English](README.md) / [Français](README.fr.md) · [Confidentialité et sécurité](#confidentialité-et-sécurité)
 
 ![Illustration de l’accueil en solo et de l’overlay du Gantulyst avec des temps d’exemple](docs/preview.svg)
 
@@ -41,7 +41,7 @@ Décompresse le ZIP et lance `Eido Analyser.exe`. Aucun compte, aucune installat
 ### Mises à jour
 
 - **Réglages → Options** permet de gérer le bilan de fin de nuit, la réduction dans la zone de notification, les diagnostics et les mises à jour. La vérification au démarrage est désactivée par défaut.
-- **Vérifier les mises à jour** compare la version installée à celle de GitHub, versions bêta comprises. L’application consulte `downloads/version.json` sur `raw.githubusercontent.com`, puis `api.github.com` si nécessaire. Elle ne transmet ni journal ni code de session.
+- **Vérifier les mises à jour** compare la version installée à celle de GitHub, versions bêta comprises. L’application consulte `downloads/version.json` via l’API GitHub avec l’identifiant du dépôt (1504973666), puis la dernière release si nécessaire. Elle ne transmet ni journal ni code de session.
 - **Mettre à jour** récupère l’exécutable depuis la branche ou le tag correspondant et vérifie son SHA-256 avec la valeur du même dépôt.
 - Quitte la session et attends la fin de la chasse pour installer la mise à jour. Utilise un dossier local accessible en écriture. Clique sur **Relancer** après vérification. Si le remplacement est interrompu, redonne au fichier de sauvegarde `.bak` le nom de l’exécutable d’origine.
 - Les diagnostics conservent uniquement les huit derniers événements de connexion en mémoire. Le lecteur exige un disque local fixe et refuse les points de réanalyse sur le dossier Warframe et le fichier EE.log.

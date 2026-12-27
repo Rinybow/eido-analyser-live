@@ -2,7 +2,7 @@
 
 **Live Eidolon timings for Warframe, solo or with your squad.** See Water, limb splits, Last Limb, Shrine and Capshot in a transparent overlay. Follow one Teralyst or a full night of tricaps.
 
-**[Download v0.13.0 for Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.13-Windows-x64.zip)** · [What's new](CHANGELOG.md) · [English](README.md) / [Français](README.fr.md) · [Privacy & security](#privacy--security)
+**[Download v0.13.1 for Windows x64](downloads/Eido-Analyser-0.13.1-Windows-x64.zip?raw=1)** · [What's new](CHANGELOG.md) · [English](README.md) / [Français](README.fr.md) · [Privacy & security](#privacy--security)
 
 ![Illustration of the solo dashboard and transparent Gantulyst overlay with sample timings for run 4](docs/preview.svg)
 
@@ -41,8 +41,8 @@ Live session history lasts until stop, log rotation or exit. Squad names stay lo
 
 - **Settings → Options → History** reads the 200 newest matching Eido CSV backups in your chosen folder. File modification times are UTC. Each category shows counts, best and mean of recorded positive times. Old files may lack Tera-only, Last Limb or Shrine fields. A dash means unavailable. Saving stays optional.
 - **Statistics → Night summary** shows captures, full runs and best/mean real time. Teralyst-only runs are counted after exiting the Plains. Their times run from run start to capture, separate from tricap real times. Local history holds 48 attempts, and live sharing sends the most recent 16. Runs are grouped within 50 minutes of the latest encounter.
-- **Settings → Options** controls the summary at dawn, minimize to tray, diagnostics and update checks. **Check for updates** shows the installed and published versions, including betas. Startup checks are off by default. Checks use downloads/version.json on raw.githubusercontent.com, then api.github.com if needed. No log or session code is sent.
-- **Update now** fetches the portable EXE from raw.githubusercontent.com from the matching branch or release tag. The app checks SHA-256 against the manifest or release notes. Both come from the same repository. This detects corruption but is not a publisher signature.
+- **Settings → Options** controls the summary at dawn, minimize to tray, diagnostics and update checks. **Check for updates** shows the installed and published versions, including betas. Startup checks are off by default. Checks use the GitHub API with repository ID 1504973666, first for downloads/version.json and then for the latest release if needed. No log or session code is sent.
+- **Update now** fetches the portable EXE through the GitHub API from the matching branch or release tag. The app checks SHA-256 against the manifest or release notes. Both come from the same repository. This detects corruption but is not a publisher signature.
 - Installation is available outside hunts after leaving the session. Use a writable local folder. The app keeps the previous EXE alongside the new one with a versioned .bak suffix. Select Restart after verification or reopen manually.  No elevation. If interrupted during replacement, restore the backup by renaming it to the original filename.
 - **Settings → General** previews the overlay without Warframe. Each Eidolon replaces the previous one. Water, limb breaks and capshot stay visible together with the run number and optional dawn timer. Reconnection stays in the main window.
 - **Settings → Privacy & Security** lists the local log path, active connection, data sharing, app version and source link. The reader requires a local fixed drive and rejects reparse points on the Warframe folder and EE.log.

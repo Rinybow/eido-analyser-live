@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1
+
+- Update checks, downloads and the source link now follow the GitHub repository across account renames. Install this build before the account moves.
+
 ## 0.13
 
 - Browse up to 200 recent local CSV backups in Settings → Options → History. Compare best and average times separately for tricaps and Teralyst-only runs.

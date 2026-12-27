@@ -51,21 +51,24 @@ static char latest[32],digest[65];
 static unsigned char imageData[2097152];
 static D imageSize;
 static D lastHttp,remoteError;
+// Repository identity stays fixed even if the old login is claimed by someone else.
+#define REPO_API "/repositories/1504973666"
+#define REPO_W L("/repositories/1504973666")
 static int fromMain;
 static D getRemote(W*server,W*url,void*dest,D cap){
- H h=WinHttpOpen(L("EidoAnalyser/0.13.0"),4,NULL,NULL,0),c=NULL,q=NULL;
- D disable=3,n=0,total=0,statusCode=0,len=4,got=0;
+ H h=WinHttpOpen(L("EidoAnalyser/0.13.1"),4,NULL,NULL,0),c=NULL,q=NULL;
+ D disable=7,n=0,total=0,statusCode=0,len=4,got=0;
  U deadline=GetTickCount64()+30000;
  if(h&&WinHttpSetTimeouts(h,4000,4000,4000,5000))c=WinHttpConnect(h,server,443,0);
  if(c)q=WinHttpOpenRequest(c,L("GET"),url,NULL,NULL,NULL,0x00800000);
- if(q&&WinHttpSetOption(q,63,&disable,4)&&WinHttpSendRequest(q,L("Cache-Control: no-cache\r\n"),(D)-1,NULL,0,0,0)&&WinHttpReceiveResponse(q,NULL)
+ if(q&&WinHttpSetOption(q,63,&disable,4)&&WinHttpSendRequest(q,L("Accept: application/vnd.github.raw+json\r\nCache-Control: no-cache\r\n"),(D)-1,NULL,0,0,0)&&WinHttpReceiveResponse(q,NULL)
     &&WinHttpQueryHeaders(q,19|0x20000000,NULL,&statusCode,&len,NULL)&&statusCode==200){
   while(total<cap&&GetTickCount64()<deadline&&WinHttpReadData(q,(char*)dest+total,cap-total,&n)){
    if(!n){got=total;break;}
    total+=n;
   }
  }
- lastHttp=statusCode;remoteError=got?0:GetLastError();
+ if(url[sizeof(REPO_API)-1]){lastHttp=statusCode;remoteError=got?0:GetLastError();}
  if(q)WinHttpCloseHandle(q);
  if(c)WinHttpCloseHandle(c);
  if(h)WinHttpCloseHandle(h);
@@ -91,25 +94,54 @@ static int verified(void){
  for(int i=0;i<32;i++)sprintf(hex+i*2,"%02x",(unsigned)hash[i]);
  return !strcmp(hex,digest);
 }
+// Only resolve the project page when requested. Its URL is never used for updates.
+static int openingSource;
+static W sourceUrl[128];
+static D resolveSource(H target){
+ static char metadata[65536];
+ D n=getRemote(L("api.github.com"),REPO_W,metadata,sizeof metadata-1);
+ metadata[n]=0;
+ char *p=strstr(metadata,"\"full_name\"");
+ char url[128]="https://github.com/";
+ int ok=0;
+ if(p){
+  p+=11;
+  while(*p==' '||*p==':')p++;
+  if(*p=='"'){
+   p++;
+   int len=0;
+   while(len<39&&((p[len]>='a'&&p[len]<='z')||(p[len]>='A'&&p[len]<='Z')||
+           (p[len]>='0'&&p[len]<='9')||p[len]=='-'))len++;
+   if(len&&!strncmp(p+len,"/eido-analyser-live\"",sizeof("/eido-analyser-live"))){
+    p[len]=0;
+    int count=sprintf(url,"https://github.com/%s/eido-analyser-live",p);
+    for(int i=0;i<=count;i++)sourceUrl[i]=url[i];
+    ok=1;
+   }
+  }
+ }
+ PostMessageA(target,0x8006,ok,0);
+ return 0;
+}
 static D updateWorker(H download){
  static char response[131072];
  int result=UNAVAILABLE;
  if(!download){
   fromMain=1;
-  D n=getRemote(L("raw.githubusercontent.com"),L("/julmaster666/eido-analyser-live/refs/heads/main/downloads/version.json"),response,sizeof response-1);
+  D n=getRemote(L("api.github.com"),L("/repositories/1504973666/contents/downloads/version.json?ref=main"),response,sizeof response-1);
   response[n]=0;
   int cmp=memchr(response,0,n)?-2:releaseInfo(response,latest,digest);
   if(cmp==-2||(cmp==1&&!digest[0])){
    fromMain=0;
-   n=getRemote(L("api.github.com"),L("/repos/julmaster666/eido-analyser-live/releases/latest"),response,sizeof response-1);
+   n=getRemote(L("api.github.com"),L("/repositories/1504973666/releases/latest"),response,sizeof response-1);
    response[n]=0;cmp=memchr(response,0,n)?-2:releaseInfo(response,latest,digest);
   }
   result=cmp==1?NEWER:cmp==0?CURRENT:cmp==-1?OLDER:UNAVAILABLE;
  }else if(compareTag(latest)==1&&digest[0]){
   W url[192];char ascii[192];
-  int n=fromMain?sprintf(ascii,"/julmaster666/eido-analyser-live/refs/heads/main/downloads/EidoAnalyser.exe"):sprintf(ascii,"/julmaster666/eido-analyser-live/refs/tags/%s/downloads/EidoAnalyser.exe",latest);
+  int n=fromMain?sprintf(ascii,REPO_API "/contents/downloads/EidoAnalyser.exe?ref=main"):sprintf(ascii,REPO_API "/contents/downloads/EidoAnalyser.exe?ref=refs/tags/%s",latest);
   for(int i=0;i<=n;i++)url[i]=(W)ascii[i];
-  imageSize=getRemote(L("raw.githubusercontent.com"),url,imageData,sizeof imageData);
+  imageSize=getRemote(L("api.github.com"),url,imageData,sizeof imageData);
   result=verified()?READY:FAILED;
  }
  enter();finished=result;leave();
