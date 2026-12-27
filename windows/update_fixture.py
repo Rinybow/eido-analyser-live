@@ -9,20 +9,18 @@ with tempfile.TemporaryDirectory() as work:
     data=Path('downloads/EidoAnalyser.exe').read_bytes()
     h=hashlib.sha256(data).hexdigest()
     version=src/'version.h'
-    version.write_text(version.read_text().replace('#define VERSION "v0.14.0"', '#define VERSION "v0.12.0"'))
+    version.write_text(version.read_text().replace('#define VERSION "v0.14.1"', '#define VERSION "v0.12.0"'))
     desktop=src/'desktop.h'
     s=desktop.read_text()
     fixture='''static D getRemote(W*server,W*url,void*dest,D cap){
  static const unsigned char bytes[]={'''+','.join(map(str,data))+'''};
  if(dest==imageData){memcpy(dest,bytes,sizeof bytes);return sizeof bytes;}
- return sprintf(dest,"[{\\"tag_name\\":\\"v0.14.0\\",\\"body\\":\\"EXE-SHA256='''+h+'''\\"}]");
+ return sprintf(dest,"[{\\"tag_name\\":\\"v0.14.1\\",\\"body\\":\\"EXE-SHA256='''+h+'''\\"}]");
 }
 '''
     desktop.write_text(s[:s.index('static D getRemote')]+fixture+s[s.index('static int windowsImage'):])
     net=src/'net.h'
-    net.write_text(net.read_text().replace('int ok=post(SERVER)', 'int ok=unused?post(SERVER):0'))
-    subprocess.run(['python3',src/'build.py'],check=True)
-    shutil.copy(Path(work)/'Eido Analyser.exe','UpdateFixture.exe')
+
     # Loopback-only test build. Production keeps its fixed HTTPS endpoint.
     network=Path('windows/net.h').read_text()
     network=network.replace('eido-analyser.onrender.com','127.0.0.1').replace(',443,0)',',3097,0)').replace('0x00800000','0')
@@ -31,3 +29,39 @@ with tempfile.TemporaryDirectory() as work:
     main.write_text(main.read_text().replace('peerUI=peerMs;dirty=1;', 'peerUI=peerMs;if(peerUI)SetWindowTextA(buttons[1],"Round trip received");dirty=1;'))
     subprocess.run(['python3',src/'build.py'],check=True)
     shutil.copy(Path(work)/'Eido Analyser.exe','LocalRelayTest.exe')
+    # Render the real owner-draw handler on an opaque DC, as Windows does by default.
+    with (src/"api.h").open("a") as api: print("API(gdi32,D,GetPixel,H,int,int);",file=api)
+    main.write_text(Path('windows/main.c').read_text().replace('static void paint(H w,H dc){','''
+static void verifyLabels(H target){
+ static int tested;
+ if(tested||!mainSettings())return;
+ tested=1;
+ H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,205,40);
+ if(!dc||!bmp)ExitProcess(74);
+ H old=SelectObject(dc,bmp);
+ for(int i=1;i<=45;i++)if(toggleValue(i)>=0){
+  SetBkMode(dc,2);
+  DrawItem item={1,i,0,1,0,buttons[i],dc,{0,0,182,40},0};
+  button(&item);
+  int bright=0,streak=0;
+  for(int y=11;y<30;y++){
+   streak=0;
+   for(int x=10;x<130;x++){
+    D c=GetPixel(dc,x,y);
+    if((c&255)>155&&((c>>8)&255)>155){
+     if(++streak>=17)ExitProcess(75);
+     bright++;
+    }else streak=0;
+   }
+  }
+  if(bright<5)ExitProcess(76);
+ }
+ SelectObject(dc,old);DeleteObject(bmp);DeleteDC(dc);
+ SetWindowTextA(buttons[1],"Switch labels verified");
+}
+static void paint(H w,H dc){
+ verifyLabels(dc);
+'''))
+    net.write_text(Path('windows/net.h').read_text().replace('int ok=post(SERVER)', 'int ok=unused?post(SERVER):0'))
+    subprocess.run(['python3',src/'build.py'],check=True)
+    shutil.copy(Path(work)/'Eido Analyser.exe','UpdateFixture.exe')

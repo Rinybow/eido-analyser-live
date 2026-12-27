@@ -1,4 +1,4 @@
-static int autoCheck;
+static int autoCheck=1;
 static int autoNight=1,toTray=1,diagnostics,advanced,summary,notice,persistError;
 static U noticeUntil;
 static D events;
@@ -56,7 +56,7 @@ static D lastHttp,remoteError;
 #define REPO_W L("/repositories/1504973666")
 static int fromMain;
 static D getRemote(W*server,W*url,void*dest,D cap){
- H h=WinHttpOpen(L("EidoAnalyser/0.14.0"),4,NULL,NULL,0),c=NULL,q=NULL;
+ H h=WinHttpOpen(L("EidoAnalyser/0.14.1"),4,NULL,NULL,0),c=NULL,q=NULL;
  D disable=7,n=0,total=0,statusCode=0,len=4,got=0;
  U deadline=GetTickCount64()+30000;
  if(h&&WinHttpSetTimeouts(h,4000,4000,4000,5000))c=WinHttpConnect(h,server,443,0);
@@ -94,35 +94,8 @@ static int verified(void){
  for(int i=0;i<32;i++)sprintf(hex+i*2,"%02x",(unsigned)hash[i]);
  return !strcmp(hex,digest);
 }
-// Only resolve the project page when requested. Its URL is never used for updates.
-static int openingSource;
-static W sourceUrl[128];
-static D resolveSource(H target){
- static char metadata[65536];
- D n=getRemote(L("api.github.com"),REPO_W,metadata,sizeof metadata-1);
- metadata[n]=0;
- char *p=strstr(metadata,"\"full_name\"");
- char url[128]="https://github.com/";
- int ok=0;
- if(p){
-  p+=11;
-  while(*p==' '||*p==':')p++;
-  if(*p=='"'){
-   p++;
-   int len=0;
-   while(len<39&&((p[len]>='a'&&p[len]<='z')||(p[len]>='A'&&p[len]<='Z')||
-           (p[len]>='0'&&p[len]<='9')||p[len]=='-'))len++;
-   if(len&&!strncmp(p+len,"/eido-analyser-live\"",sizeof("/eido-analyser-live"))){
-    p[len]=0;
-    int count=sprintf(url,"https://github.com/%s/eido-analyser-live",p);
-    for(int i=0;i<=count;i++)sourceUrl[i]=url[i];
-    ok=1;
-   }
-  }
- }
- PostMessageA(target,0x8006,ok,0);
- return 0;
-}
+// Browser shortcut only. Update requests still use the repository ID.
+#define PROJECT_PAGE "https://github.com/Rinybow/eido-analyser-live"
 static D updateWorker(H download){
  static char response[131072];
  int result=UNAVAILABLE;

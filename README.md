@@ -6,7 +6,7 @@ See your **Eidolon timings** as you play Warframe. Follow a single Teralyst or a
 
 > **Eido Analyser reads Warframe’s `EE.log` in read-only mode to calculate and display hunt timings.** It never writes to the log, modifies game files, accesses game memory or controls your inputs.
 
-**[Download v0.14.0 for Windows x64](https://github.com/Rinybow/eido-analyser-live/releases/download/v0.14.0/Eido-Analyser-0.14-Windows-x64.zip)** · [Release notes](CHANGELOG.md) · [Privacy & security](#privacy--security)
+**[Download v0.14.1 for Windows x64](https://github.com/Rinybow/eido-analyser-live/releases/download/v0.14.1/Eido-Analyser-0.14.1-Windows-x64.zip)** · [Release notes](CHANGELOG.md) · [Privacy & security](#privacy--security)
 
 ![Solo dashboard with Cetus night progress and a Gantulyst overlay showing Water, limb splits, Capshot, Last Limb and Shrine](docs/preview.svg)
 
@@ -73,7 +73,7 @@ Use **Settings → Choose folder** to enable optional CSV backups in solo or hos
 
 From v0.13.1 onward, leave the session after your hunt and choose **Settings → Check for updates → Update now → Restart**. On v0.13.1, open **Options** inside Settings first. On older builds, download the ZIP above manually.
 
-Startup checks are off by default. Checks use GitHub repository ID `1504973666` without sending your log or session code. If replacement is interrupted, restore the versioned `.bak` file by giving it the original executable’s name.
+New installations check on startup. Saved preferences are preserved. Enable **Settings → On startup** to see a small download arrow when an update is available. Installation is always manual. Checks use GitHub repository ID `1504973666` without sending your log or session code. If replacement is interrupted, restore the versioned `.bak` file by giving it the original executable’s name.
 
 </details>
 
@@ -137,5 +137,7 @@ Windows directory notifications wake the reader without scanning other files. A 
 **The executable is unsigned.** SHA-256 detects download corruption. It cannot verify the publisher’s identity.
 
 ---
+
+**Created by Rainbow** · [GitHub](https://github.com/Rinybow/eido-analyser-live)
 
 *Eido Analyser is an independent community tool. It is not affiliated with or endorsed by Digital Extremes (DE), the developer of Warframe. No third-party tool can guarantee protection from account sanctions.*

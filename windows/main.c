@@ -56,7 +56,15 @@ static int peerUI,retireUI,copiedId,compact=1,joining,canRead,showClock=1;
 typedef struct {D type,id,item,action,flags;H child,dc;int r[4];U data;} DrawItem;
 static void button(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
+ // Each owner-drawn button receives its own DC. TextOut defaults to an opaque background.
+ SetBkMode(b->dc,1);
  int active=(i==8&&placing);
+ if(i==31&&!privacy){
+  rect(b->dc,0,0,w,h,mix(SURFACE,EDGE,amount[i]));
+  SelectObject(b->dc,tiny);SetTextColor(b->dc,down?WHITE:OK);
+  DrawTextA(b->dc,"GitHub",-1,b->r,1|4|32);
+  return;
+ }
  if(toggleValue(i)>=0){
   int step=slide[i],x=w-49;
   D track=disabled?PANEL:mix(EDGE,OK,step);
@@ -77,7 +85,7 @@ static void button(DrawItem*b){
  D fill=down?DIM:primary?mix(OK,WHITE,amount[i]):mix(PANEL,EDGE,amount[i]);
  rect(b->dc,0,0,w,h,(i==18||i==9||i==10||i==11)?BASE:SURFACE);
  roundBox(b->dc,0,0,w,h,fill,(b->flags&16)?WHITE:primary||active?OK:EDGE);
- SelectObject(b->dc,font);SetBkMode(b->dc,1);
+ SelectObject(b->dc,font);
  SetTextColor(b->dc,primary||down?BASE:active?OK:disabled?0x8c7967:WHITE);
  int r[]={0,0,w,h};
  if(i==14&&copiedId==14){
@@ -95,6 +103,14 @@ static void paint(H w,H dc){
  DrawIconEx(dc,14,7,appIcon,21,21,0,NULL,3);
  label(dc,46,8,tiny,WHITE,"Eido Analyser");
  label(dc,151,8,tiny,DIM,VERSION);
+ if(update==NEWER&&digest[0]){
+  // A passive notification in the title bar, never on the hunt overlay.
+  roundBox(dc,227,5,24,24,GOLD,GOLD);
+  rect(dc,238,9,2,9,BASE);
+  for(int k=0;k<5;k++)rect(dc,234+k,14+k,10-2*k,1,BASE);
+  rect(dc,233,21,12,2,BASE);
+  label(dc,258,8,tiny,GOLD,T("Mise à jour disponible","Update available"));
+ }
  SetViewportOrgEx(dc,0,36,NULL);
  int ix=view<0||view>=hist.count?hist.count-1:view,l=left();
  char s[400];
@@ -282,11 +298,9 @@ static void action(int id){
   else if(id==45&&!loading)openArchive();
   controls();redraw();return;
  }
- if(id==31&&preferences&&privacy){
-  if(openingSource)return;
-  H worker=CreateThread(NULL,0,resolveSource,win,0,NULL);
-  if(worker){openingSource=1;CloseHandle(worker);}
-  else MessageBoxA(win,T("GitHub indisponible","GitHub unavailable"),"Eido Analyser",16);
+ if(id==31&&(!preferences||privacy)){
+  if(ShellExecuteW(win,L("open"),L("https://github.com/Rinybow/eido-analyser-live"),NULL,NULL,1)<=32)
+   MessageBoxA(win,PROJECT_PAGE,"GitHub",16);
   return;
  }
  if(id==18){privacy=0;preferences=!preferences;advanced=preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
@@ -409,12 +423,6 @@ static I proc(H w,D msg,U wp,I lp){
    int y=(short)(lp>>16)-bounds[1],x=(short)lp-bounds[0];
    if(y>=0&&y<35&&x<bounds[2]-bounds[0]-88)return 2;
   }
- }
- if(w==win&&msg==0x8006&&openingSource){
-  openingSource=0;
-  if(!wp||ShellExecuteW(win,L("open"),sourceUrl,NULL,NULL,1)<=32)
-   MessageBoxA(win,T("GitHub indisponible","GitHub unavailable"),"Eido Analyser",16);
-  return 0;
  }
  if(w==win&&msg==0x8005){tick();return 0;}
  if(msg==275&&w==win){

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.1
+
+- Fixed white blocks obscuring switch labels in Settings.
+- A small download arrow appears in the title bar when a newer build is available. No pop-ups or automatic installation.
+- New installs check on startup. Existing preferences are preserved. Enable **Settings → On startup** if needed.
+- Open the project directly from the GitHub button on the home screen. Added Rainbow to the credits.
+
 ## 0.14
 
 - Manage overlay, backups and updates on one settings page with animated switches.

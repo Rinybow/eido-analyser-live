@@ -6,7 +6,7 @@ Suis tes **temps de chasse aux Eidolons** en direct dans Warframe. Un Teralyst, 
 
 > **Eido Analyser lit le fichier `EE.log` de Warframe en lecture seule pour calculer et afficher tes temps.** Il n’écrit jamais dans ce journal, ne modifie aucun fichier du jeu, n’accède pas à sa mémoire et n’effectue aucune action à ta place.
 
-**[Télécharger la v0.14.0 pour Windows x64](https://github.com/Rinybow/eido-analyser-live/releases/download/v0.14.0/Eido-Analyser-0.14-Windows-x64.zip)** · [Nouveautés](CHANGELOG.md) · [Confidentialité et sécurité](#confidentialité-et-sécurité)
+**[Télécharger la v0.14.1 pour Windows x64](https://github.com/Rinybow/eido-analyser-live/releases/download/v0.14.1/Eido-Analyser-0.14.1-Windows-x64.zip)** · [Nouveautés](CHANGELOG.md) · [Confidentialité et sécurité](#confidentialité-et-sécurité)
 
 ![Accueil en solo avec progression de la nuit à Cetus et overlay du Gantulyst montrant Water, les membres, Capshot, Last Limb et Shrine](docs/preview.svg)
 
@@ -73,7 +73,7 @@ Dans **Réglages → Choisir le dossier**, active les sauvegardes CSV facultativ
 
 Après la chasse, quitte la session puis choisis **Réglages → Vérifier les mises à jour → Mettre à jour → Relancer**. Sur la v0.13.1, passe d’abord par **Options** dans les réglages. Pour une version antérieure, télécharge manuellement le ZIP en haut de page.
 
-La vérification au démarrage est désactivée par défaut. L’application interroge le dépôt GitHub `1504973666` sans transmettre ton journal ni ton code. Si le remplacement est interrompu, redonne au fichier de sauvegarde `.bak` le nom de l’exécutable d’origine.
+La vérification au démarrage est activée sur les nouvelles installations. Les préférences existantes sont conservées. Active **Réglages → Au démarrage** pour voir une petite flèche si une mise à jour est disponible. L’installation reste manuelle. L’application interroge le dépôt GitHub `1504973666` sans transmettre ton journal ni ton code. Si le remplacement est interrompu, redonne au fichier de sauvegarde `.bak` le nom de l’exécutable d’origine.
 
 </details>
 
@@ -138,5 +138,7 @@ En cas de coupure, le délai entre les tentatives augmente de 0,5 à 8 secondes.
 **L’exécutable n’est pas signé.** Le SHA-256 permet de détecter un téléchargement corrompu. Il ne garantit pas l’identité de l’éditeur.
 
 ---
+
+**Créé par Rainbow** · [GitHub](https://github.com/Rinybow/eido-analyser-live)
 
 *Eido Analyser est un projet communautaire indépendant, sans affiliation à Digital Extremes (DE), le studio qui développe Warframe. DE ne cautionne pas officiellement cet outil. Aucun outil tiers ne peut garantir l’absence de sanctions.*

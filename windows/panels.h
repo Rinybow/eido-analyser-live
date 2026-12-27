@@ -12,7 +12,7 @@ static char *caption(int id){
  case 7:return theme==1?T("Aurore","Aurora"):theme==2?T("Crépuscule","Dusk"):theme==3?"Orokin":theme==4?T("Ambre","Amber"):"Cetus";
  case 22:return T("Nouveau code","New code");
  case 30:return T("Confidentialité et sécurité","Privacy && Security");
- case 31:return T("Code source GitHub","GitHub source");
+ case 31:return !privacy?"GitHub":T("Code source GitHub","GitHub source");
  case 32:return T("Retour","Back");
  case 33:return T("Réduire","Minimize");
  case 34:return T("Fermer","Close");
@@ -103,6 +103,8 @@ static void controls(void){
    }
   return;
  }
+ SetWindowTextA(buttons[31],caption(31));
+ SetWindowPos(buttons[31],NULL,width-192,2,94,31,0x54);
  place(18,l+540,25,126);
  if(joining){
   place(0,l+16,147,455);place(15,l+494,143,156);
@@ -159,7 +161,8 @@ static void paintPreferences(H dc){
   panelText(dc,42,414,autoCheck?T("GitHub au démarrage et sur demande · Aucun journal transmis.","GitHub on startup and on request · No game logs sent."):T("GitHub sur demande uniquement · Aucun journal transmis.","GitHub only on request · No game logs sent."));
   panelText(dc,42,437,T("Installation manuelle · EXE non signé · SHA-256 vérifié avant remplacement.","Manual install · Unsigned EXE · SHA-256 checked before replacement."));
   panelText(dc,42,460,T("Outil indépendant, non approuvé par Digital Extremes. Utilisation à tes risques.","Unofficial tool. Not endorsed by Digital Extremes. Use at your own risk."));
-  label(dc,42,510,mono,GOLD,"Eido Analyser  " VERSION);return;
+  label(dc,42,510,mono,GOLD,"Eido Analyser  " VERSION);
+  label(dc,296,510,font,WHITE,T("Créé par Rainbow","Created by Rainbow"));return;
  }
  label(dc,26,22,big,WHITE,T("Réglages","Settings"));
  panelText(dc,28,61,persistError?T("Échec de sauvegarde","Save failed"):T("Préférences enregistrées localement","Preferences saved locally"));
