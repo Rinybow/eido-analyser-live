@@ -2,7 +2,11 @@
 
 ## 0.13.1
 
-- Update checks, downloads and the source link now follow the GitHub repository across account renames. Install this build before the account moves.
+- Update checks and downloads now follow the repository ID, even when the GitHub username changes.
+- The GitHub source button now resolves the current repository address.
+- Timings, overlay settings and local history are unchanged.
+
+**Upgrading from 0.13.0 or earlier?** Close Eido Analyser and replace your executable with the Windows x64 ZIP from [Rinybow/eido-analyser-live](https://github.com/Rinybow/eido-analyser-live). Older builds still check the former account address. Use the direct download for this upgrade.
 
 ## 0.13
 
