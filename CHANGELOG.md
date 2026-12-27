@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14
+
+- Manage overlay, backups and updates on one settings page with animated switches.
+- See clipboard confirmation and the percentage of the current Cetus phase.
+- Hosts can replace or revoke a code without clearing the current hunt.
+- Clients can see a measured round trip through the relay to a compatible host.
+- Fewer idle timer wakeups while waiting for EE.log.
+
 ## 0.13.1
 
 - Update checks and downloads now follow the repository ID, even when the GitHub username changes.

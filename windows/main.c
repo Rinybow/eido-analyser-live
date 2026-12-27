@@ -45,7 +45,7 @@ static Phase phase;
 static char countdown[32];
 static H tiny,medium;
 static U copied;
-static int copiedId,compact=1,joining,canRead,showClock=1;
+static int peerUI,retireUI,copiedId,compact=1,joining,canRead,showClock=1;
 #include "desktop.h"
 #include "history.h"
 #include "archive.h"
@@ -56,8 +56,19 @@ static int copiedId,compact=1,joining,canRead,showClock=1;
 typedef struct {D type,id,item,action,flags;H child,dc;int r[4];U data;} DrawItem;
 static void button(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
- int active=(i==40&&showLast)||(i==41&&showShrine)||(i==38&&standby)||(i==8&&placing)||(i==37&&saveRuns)||(i==5&&autoHud)||(i==13&&locked)||(i==19&&showClock)||(i==23&&autoNight)||(i==24&&toTray)||(i==25&&diagnostics);
- active|=(preferences&&((i==32&&!advanced&&!privacy)||(i==22&&advanced)||(i==30&&privacy)));
+ int active=(i==8&&placing);
+ if(toggleValue(i)>=0){
+  int step=slide[i],x=w-49;
+  D track=disabled?PANEL:mix(EDGE,OK,step);
+  rect(b->dc,0,0,w,h,SURFACE);
+  roundBox(b->dc,0,0,w,h,mix(PANEL,EDGE,amount[i]),(b->flags&16)?WHITE:EDGE);
+  roundBox(b->dc,x,10,38,20,track,track);
+  int knob=x+3+(step*18+6)/12;
+  D tint=disabled?DIM:mix(WHITE,BASE,step);
+  roundBox(b->dc,knob,13,14,14,tint,tint);
+  label(b->dc,10,11,tiny,disabled?DIM:WHITE,toggleLabel(i));
+  return;
+ }
  if(i==33||i==34){
   rect(b->dc,0,0,w,h,mix(SURFACE,i==34?0x405bee:OK,amount[i]));
   symbol(b->dc,i,w/2,h/2,WHITE);return;
@@ -69,13 +80,18 @@ static void button(DrawItem*b){
  SelectObject(b->dc,font);SetBkMode(b->dc,1);
  SetTextColor(b->dc,primary||down?BASE:active?OK:disabled?0x8c7967:WHITE);
  int r[]={0,0,w,h};
- if(i==18||i==30||i==5){symbol(b->dc,i,17,h/2,active?OK:WHITE);r[0]=21;}
+ if(i==14&&copiedId==14){
+  for(int k=0;k<4;k++)rect(b->dc,20+k,20+k,2,2,BASE);
+  for(int k=0;k<9;k++)rect(b->dc,23+k,23-k,2,2,BASE);
+  r[0]=16;
+ }
+ if(i==18||i==30){symbol(b->dc,i,17,h/2,active?OK:WHITE);r[0]=21;}
  DrawTextA(b->dc,caption(i),-1,r,1|4|32);
 }
 
 static void paint(H w,H dc){
- SetBkMode(dc,1);rect(dc,0,0,960,730,BASE);
- rect(dc,0,0,960,35,SURFACE);rect(dc,0,35,960,1,EDGE);
+ SetBkMode(dc,1);rect(dc,0,0,1160,730,BASE);
+ rect(dc,0,0,1160,35,SURFACE);rect(dc,0,35,1160,1,EDGE);
  DrawIconEx(dc,14,7,appIcon,21,21,0,NULL,3);
  label(dc,46,8,tiny,WHITE,"Eido Analyser");
  label(dc,151,8,tiny,DIM,VERSION);
@@ -166,17 +182,18 @@ static void tick(void){
   if(t>=3600)sprintf(countdown,"%d:%02d:%02d",t/3600,t/60%60,t%60);
   else sprintf(countdown,"%02d:%02d",t/60,t%60);
   hudDirty=(!hunting&&standby)||(showClock&&(!p.day||!phase.day));phase=p;dirty=1;}
- if(copied&&GetTickCount64()>=copied){copied=0;copiedId=0;controls();}
+ if(copied&&now>=copied){copied=0;copiedId=0;SetWindowTextA(buttons[14],caption(14));InvalidateRect(buttons[14],NULL,0);dirty=1;}
  if(local){
   if(done==READY)nextScan=0;
   int delta=tail();dirty|=delta;hudDirty|=delta;
-  if(old!=fileState&&(old==2||fileState==2))SetTimer(win,1,fileState==2?16:125,NULL);
+  if(old!=fileState)SetTimer(win,1,fileState==2?16:changes?500:250,NULL);
   if(mode==1&&fileState==1&&(delta||old!=1))snapshot();
  }
  enter();
  static int lost,lastGeneration;
  if(lastGeneration!=generation){lost=0;lastGeneration=generation;}
  int prior=state;
+ if(retireUI!=retiring||peerUI!=peerMs){retireUI=retiring;peerUI=peerMs;dirty=1;}
  if(online!=connections){online=connections;hudDirty=dirty=1;}
  if(state!=status||latency!=rtt){state=status;rtt=latency;dirty=1;}
  if(mode==2&&seen!=lastSeen){hudDirty=1;lastSeen=seen;memcpy(&hist,&received,sizeof hist);dirty=1;}
@@ -190,10 +207,10 @@ static void tick(void){
  Run*latestRun=hist.count?hist.runs+hist.count-1:NULL;
  I age=bootUTC?(I)(utc/10000)-11644473600000LL-bootUTC-current:0;
  hunting=latestRun&&!latestRun->exit&&(mode==2||(local&&fileState==1&&age>=-3000&&age<CETUS_NIGHT_MS));
- if(placing&&(hunting||!preferences||advanced||privacy)){
+ if(placing&&(hunting||!mainSettings())){
   placing=0;applyLock();prefs(1);controls();redraw();
  }
- archiveTick();
+ int priorArchive=archiveResult;archiveTick();
  if(shown!=(placing||(autoHud&&(hunting||standby)))){
   shown=placing||(autoHud&&(hunting||standby));
   if(shown)renderHud();
@@ -224,8 +241,8 @@ static void tick(void){
  if(p.day)armed=0;
  if(mode){
   char*who=mode==1?T("Hôte","Host"):"Client";
-  if(state==1&&online)sprintf(info,"%s   /   %d%s   /   %d ms",who,online,online<=4?"/4":"",rtt);
-  else if(state==1)sprintf(info,"%s   /   %s   %d ms",who,T("En ligne","Online"),rtt);
+  if(state==1&&online)sprintf(info,"%s  /  %d%s  /  %s %d ms",who,online,online<=4?"/4":"",T("Relais","Relay"),rtt);
+  else if(state==1)sprintf(info,"%s  /  %s %d ms",who,T("Relais","Relay"),rtt);
   else sprintf(info,"%s   /   %s",who,state==2?T("Hôte absent","Host offline"):T("Connexion...","Connecting..."));
  }else sprintf(info,"%s",local?(fileState==1?"Solo   /   EE.log":fileState==2?T("Lecture...","Reading..."):T("EE.log indisponible","EE.log unavailable")):T("EE.log indisponible","EE.log unavailable"));
  if(mode==1&&state==1&&!fileState)sprintf(info,T("En ligne  /  EE.log absent","Online  /  EE.log missing"));
@@ -234,13 +251,15 @@ static void tick(void){
   controls();
   dirty=1;
  }
+ if(preferences&&priorArchive!=archiveResult)InvalidateRect(win,NULL,0);
  if(oldCount!=hist.count){if(view>=hist.count)view=-1;if(!preferences&&!joining)controls();}
  if(dirty||old!=fileState){
-  InvalidateRect(win,NULL,0);
+  if(!hidden&&(!preferences||done||prior!=state||old!=fileState||privacy))InvalidateRect(win,NULL,0);
   if(shown&&(oldCount!=hist.count||prior!=state||old!=fileState||hudDirty))renderHud();
  }
 }
 static void copyCode(void){
+ copiedId=-1;copied=GetTickCount64()+1800;
  char value[140];int len=sprintf(value,"%s",code);
  H mem=GlobalAlloc(2,len+1);if(!mem)return;
  char*data=GlobalLock(mem);if(!data){GlobalFree(mem);return;}
@@ -252,11 +271,12 @@ static void copyCode(void){
  if(mem)GlobalFree(mem);
 }
 static void action(int id){
+ if(toggleValue(id)>=0)SetTimer(win,2,16,NULL);
  if(id==34){SendMessageA(win,16,0,0);return;}
  if(id==33){ShowWindow(win,6);return;}
- if(id==42&&preferences&&advanced&&folder[0]){openArchive();controls();redraw();return;}
+ if(id==42&&preferences&&advanced&&folder[0]){openArchive();sizeWindow();controls();redraw();return;}
  if(browsing){
-  if(id==18)browsing=0;
+  if(id==18){browsing=0;sizeWindow();}
   else if(id==43&&!loading&&selected+1<saved.count)selected++;
   else if(id==44&&!loading&&selected>0)selected--;
   else if(id==45&&!loading)openArchive();
@@ -269,7 +289,7 @@ static void action(int id){
   else MessageBoxA(win,T("GitHub indisponible","GitHub unavailable"),"Eido Analyser",16);
   return;
  }
- if(id==18){privacy=0;advanced=!preferences&&!mode&&!hunting&&available();preferences=!preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
+ if(id==18){privacy=0;preferences=!preferences;advanced=preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
  if(id==15&&joining){SetFocus(box);SendMessageA(box,177,0,-1);SendMessageA(box,0x302,0,0);badCode=0;redraw();return;}
  if(id==3){
   if(mode||preferences||joining)return;
@@ -277,11 +297,13 @@ static void action(int id){
  }
  if(id==4&&joining){joining=badCode=0;SetWindowTextA(box,"");controls();redraw();return;}
  if(id==21){if(!joining||mode)return;id=3;}
+ int rotating=id==22&&mode==1&&!preferences;
+ if(rotating)id=2;
  if(id==2||id==3||id==4){
   if(preferences||(id==2&&joining)||(id==4&&!mode))return;
   unsigned char rnd[16];char key[128]={0},viewer[33]={0};
   if(id==2){
-   if(mode||!netok||!canRead)return;
+   if((mode&&!rotating)||!netok||!canRead)return;
    if(BCryptGenRandom(NULL,rnd,16,2))return;
    for(int i=0;i<16;i++)sprintf(key+i*2,"%02x",(unsigned)rnd[i]);
    if(!viewerCode(key,viewer)){MessageBoxA(win,T("Création impossible","Code creation failed"),"Eido Analyser",16);return;}
@@ -298,19 +320,23 @@ static void action(int id){
   pendingSummary=summary=notice=0;state=0;if(id==4)logState(4);
   joining=badCode=0;
   if(id==4){
-   SetTimer(win,1,125,NULL);
+   SetTimer(win,1,fileState==2?16:250,NULL);
    if(!compact){compact=1;sizeWindow();}
   }
   if(id==3||mode==2){
    stopWatching();local=id!=3&&canRead;reset();offset=0;fileState=0;view=-1;
-   hunting=0;SetTimer(win,1,125,NULL);
+   hunting=0;SetTimer(win,1,fileState==2?16:250,NULL);
   }
   copiedId=0;copied=0;
-  enter();generation++;mode=id==2?1:id==3?2:0;online=connections=status=latency=0;
+  enter();
+  if(mode==1&&!retire[0]){memcpy(retire,secret,33);retiring=1;}
+  probeEnabled=peerMs=peerUI=0;
+  generation++;mode=id==2?1:id==3?2:0;online=connections=status=latency=0;
   memset(secret,0,33);memset(code,0,33);
   if(mode==1){memcpy(secret,key,33);memcpy(code,viewer,33);outbound.count=0;revision=1;}
   if(mode==2){memcpy(code,key,33);lastSeen=seen;}
   leave();
+  if(probeWake)SetEvent(probeWake);
   if(mode==1&&fileState==1)snapshot();
   else SetEvent(wake);
   SendMessageA(box,0xcf,mode!=0,0);
@@ -346,7 +372,7 @@ static void action(int id){
   if(!folder[0])pickFolder();
   else{saveRuns=!saveRuns;archiveResult=0;saveFolder();}
  }
- else if(id==22||id==30||id==32){advanced=id==22;privacy=id==30;}
+ else if(id==30||id==32){privacy=id==30;advanced=!privacy;sizeWindow();}
  else if(id==23)autoNight=!autoNight;
  else if(id==24)toTray=!toTray;
  else if(id==25){diagnostics=!diagnostics;events=0;}
@@ -430,6 +456,9 @@ static __attribute__((noinline)) void runApp(void){
  hudDigits=CreateFontA(-17,0,0,0,700,0,0,0,1,0,0,4,0,"Consolas");
  hudSmall=CreateFontA(-17,0,0,0,700,0,0,0,1,0,0,4,0,"Segoe UI");
  notificationWindow=win;
+ probeWake=CreateEventA(NULL,0,0,NULL);
+ H peerThread=probeWake?CreateThread(NULL,0,probeWorker,NULL,0,NULL):NULL;
+ if(peerThread)CloseHandle(peerThread);
  wake=CreateEventA(NULL,0,0,NULL);
  H thread=wake?CreateThread(NULL,0,worker,NULL,0,NULL):NULL;
  if(thread){netok=1;CloseHandle(thread);}
@@ -441,7 +470,7 @@ static __attribute__((noinline)) void runApp(void){
  box=CreateWindowExA(0,"EDIT","",0x40010080,0,0,10,30,win,(H)50,inst,NULL);
  SendMessageA(box,48,(U)mono,1);SendMessageA(box,197,120,0);
  if(!box||!sourceBox||!fieldBrush)ExitProcess(6);
- CoInitializeEx(NULL,2);prefs(0);loadFolder();if(autoCheck)checkNow(0);canRead=prepare();local=canRead;if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");controls();tick();ShowWindow(win,1);SetTimer(win,1,125,NULL);
+ CoInitializeEx(NULL,2);prefs(0);loadFolder();syncSwitches();if(autoCheck)checkNow(0);canRead=prepare();local=canRead;if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");controls();tick();ShowWindow(win,1);SetTimer(win,1,fileState==2?16:250,NULL);
  U message[12];
  for(;;){
   if(changes){

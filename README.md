@@ -2,11 +2,11 @@
 
 **Live Eidolon timings for Warframe, solo or with your squad.** See Water, limb splits, Last Limb, Shrine and Capshot in a transparent overlay. Follow one Teralyst or a full night of tricaps.
 
-**[Download v0.13.1 for Windows x64](downloads/Eido-Analyser-0.13.1-Windows-x64.zip?raw=1)** · [What's new](CHANGELOG.md) · [English](README.md) / [Français](README.fr.md) · [Privacy & security](#privacy--security)
+**[Download v0.14.0 (test) for Windows x64](downloads/Eido-Analyser-0.14-Windows-x64.zip?raw=1)** · [What's new](CHANGELOG.md) · [English](README.md) / [Français](README.fr.md) · [Privacy & security](#privacy--security)
 
 ![Illustration of the solo dashboard and transparent Gantulyst overlay with sample timings for run 4](docs/preview.svg)
 
-*Illustrated preview with sample timings.* **Try it without Warframe** under **Settings → General → Place on screen**.
+*Illustrated preview with sample timings.* **Try it without Warframe** under **Settings → Place on screen**.
 
 ## Start a hunt
 
@@ -18,17 +18,21 @@ Extract the ZIP and open `Eido Analyser.exe`. No installation, account or admini
 | **Host** | Select **Create session** → **Copy code**. Share one code with up to three teammates. |
 | **Client** | Select **Join session** → **Paste code** → **Confirm**. The app stops reading your log and shows the host’s timings. |
 
-**After a hunt**, open **Statistics → Night summary** for best and average times. Teralyst runs and tricaps are counted separately. Find saved runs under **Settings → Options → History** if you enabled CSV backups.
+**After a hunt**, open **Statistics → Night summary** for best and average times. Teralyst runs and tricaps are counted separately. Find saved runs under **Settings → History** if you enabled CSV backups.
+
+**New code** replaces the invitation without clearing the hunt. **Revoke code** stops sharing and returns to solo. Previous viewers retain already received timings. If disconnected, the relay stops serving the code 12.5 seconds after the last upload.
+
+**Host round trip** measures client → relay → host → relay → client about every 15 seconds, including queueing. Both players need v0.14 or later. Relay request time is shown separately.
 
 <details>
 <summary>Overlay controls, history and updates</summary>
 
-- **Auto overlay** is on by default. **Before hunt** shows status and the Cetus countdown between hunts, including on the desktop. Green means the local log or live link is available. Amber means waiting. An estimated timer starts with ~. Disable it in Settings → General. Drag the text to move it. Unlock in Settings before moving or resetting the overlay.
+- **Auto overlay** is on by default. **Before hunt** shows status and the Cetus countdown between hunts, including on the desktop. Green means the local log or live link is available. Amber means waiting. An estimated timer starts with ~. Disable it in Settings. Drag the text to move it. Unlock in Settings before moving or resetting the overlay.
 
 A time sample from the Plains anchors the Cetus estimate when available. Use **Copy code** in the host window. No browser required.
 
-- **Last Limb** and **Shrine** share a row. Toggle either in General. Shrine appears for Gantulyst and Hydrolyst when they spawn. Last Limb measures time from run start.
-- **Size** in General cycles through 100%, 120%, 140% and 80%. Use Place on screen to see the actual size.
+- **Last Limb** and **Shrine** share a row. Toggle either in Settings. Shrine appears for Gantulyst and Hydrolyst when they spawn. Last Limb measures time from run start.
+- **Size** in Settings cycles through 100%, 120%, 140% and 80%. Use Place on screen to see the actual size.
 - **2/4** means a host and one active viewer. The count includes current desktop clients and web tabs, not Warframe squad members. Older clients without a temporary ID are invisible to the counter. IDs expire after 10 seconds without a poll, plus relay refresh time. Solo needs no session.
 - A single tricap counts immediately, even when starting halfway through the night. Open Statistics → Night summary after the run.
 
@@ -36,15 +40,15 @@ Live session history lasts until stop, log rotation or exit. Squad names stay lo
 
 ## Desktop
 
-- **Settings → General → Place on screen** displays movable sample timings on the desktop. Drag and save the position.
-- **Settings → Options → Choose folder** enables optional CSV backups for solo and host runs. Each observed extraction saves timings in milliseconds without player names or log lines. **Open folder** shows the files in Explorer. Disabling backups keeps existing files.
+- **Settings → Place on screen** displays movable sample timings on the desktop. Drag and save the position.
+- **Settings → Choose folder** enables optional CSV backups for solo and host runs. Each observed extraction saves timings in milliseconds without player names or log lines. **Open folder** shows the files in Explorer. Disabling backups keeps existing files.
 
-- **Settings → Options → History** reads the 200 newest matching Eido CSV backups in your chosen folder. File modification times are UTC. Each category shows counts, best and mean of recorded positive times. Old files may lack Tera-only, Last Limb or Shrine fields. A dash means unavailable. Saving stays optional.
+- **Settings → History** reads the 200 newest matching Eido CSV backups in your chosen folder. File modification times are UTC. Each category shows counts, best and mean of recorded positive times. Old files may lack Tera-only, Last Limb or Shrine fields. A dash means unavailable. Saving stays optional.
 - **Statistics → Night summary** shows captures, full runs and best/mean real time. Teralyst-only runs are counted after exiting the Plains. Their times run from run start to capture, separate from tricap real times. Local history holds 48 attempts, and live sharing sends the most recent 16. Runs are grouped within 50 minutes of the latest encounter.
-- **Settings → Options** controls the summary at dawn, minimize to tray, diagnostics and update checks. **Check for updates** shows the installed and published versions, including betas. Startup checks are off by default. Checks use the GitHub API with repository ID 1504973666, first for downloads/version.json and then for the latest release if needed. No log or session code is sent.
+- **Settings** controls the summary at dawn, minimize to tray, diagnostics and update checks. **Check for updates** shows the installed and published versions, including betas. Startup checks are off by default. Checks use the GitHub API with repository ID 1504973666, first for downloads/version.json and then for the latest release if needed. No log or session code is sent.
 - **Update now** fetches the portable EXE through the GitHub API from the matching branch or release tag. The app checks SHA-256 against the manifest or release notes. Both come from the same repository. This detects corruption but is not a publisher signature.
 - Installation is available outside hunts after leaving the session. Use a writable local folder. The app keeps the previous EXE alongside the new one with a versioned .bak suffix. Select Restart after verification or reopen manually.  No elevation. If interrupted during replacement, restore the backup by renaming it to the original filename.
-- **Settings → General** previews the overlay without Warframe. Each Eidolon replaces the previous one. Water, limb breaks and capshot stay visible together with the run number and optional dawn timer. Reconnection stays in the main window.
+- **Settings** previews the overlay without Warframe. Each Eidolon replaces the previous one. Water, limb breaks and capshot stay visible together with the run number and optional dawn timer. Reconnection stays in the main window.
 - **Settings → Privacy & Security** lists the local log path, active connection, data sharing, app version and source link. The reader requires a local fixed drive and rejects reparse points on the Warframe folder and EE.log.
 - On network failure, retries back off from 0.5 to 8 seconds. Clients request the full available window after a disconnect. The host must still have the data.
 - Display preferences use HKCU\\Software\\EidoAnalyser. Diagnostics retain eight connection events in memory only. No account, admin rights, injection or input automation. The relay sees connection metadata and numeric records. Keep the session code private.

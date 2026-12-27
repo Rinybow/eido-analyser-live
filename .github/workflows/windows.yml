@@ -32,8 +32,8 @@ jobs:
           python3 release_notes.py > changes.md
           python3 windows/update_fixture.py
           cd downloads
-          sha256sum -c Eido-Analyser-0.13.1-Windows-x64.zip.sha256
-          unzip -q Eido-Analyser-0.13.1-Windows-x64.zip
+          sha256sum -c Eido-Analyser-0.14-Windows-x64.zip.sha256
+          unzip -q Eido-Analyser-0.14-Windows-x64.zip
           sha256sum -c SHA256SUMS
           cmp EidoAnalyser.exe "Eido Analyser.exe"
       - name: Build a disposable older client with the new updater
@@ -42,7 +42,7 @@ jobs:
           mkdir -p /tmp/live-check
           cp -r windows *.h /tmp/live-check/
           cd /tmp/live-check
-          sed -i 's/v0.13.1/v0.12.0/' windows/version.h
+          sed -i 's/v0.14.0/v0.12.0/' windows/version.h
           python3 windows/build.py
           cp 'Eido Analyser.exe' "$GITHUB_WORKSPACE/downloads/LiveFixture.exe"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -52,10 +52,14 @@ jobs:
             Eido Analyser.exe
             changes.md
             UpdateFixture.exe
+            LocalRelayTest.exe
+            site/*.mjs
+            site/live.html
+            site/live.js
             downloads/LiveFixture.exe
             downloads/Eido Analyser.exe
             downloads/*.zip.sha256
-            downloads/Eido-Analyser-0.13.1-Windows-x64.zip
+            downloads/Eido-Analyser-0.14-Windows-x64.zip
   smoke:
     needs: build
     strategy:
@@ -108,10 +112,15 @@ jobs:
             if ($p.HasExited -or !$p.Responding -or !$window -or ![UI]::IsWindowVisible($hud)) { throw 'Automatic solo overlay' }
             if ([UI]::Text($window,18) -ne 'Settings') { throw 'Default locale' }
             if ([UI]::IsWindowVisible([UI]::GetDlgItem($window,1))) { throw "Upload visible in solo" }
-            foreach ($id in 18,7,7,6,6,19,19,30,32,22,23,23,24,24,25,25,30,32,18,3,21,4,17,27,27,17,18,5,5,18) {
+            foreach ($id in 18,7,7,6,6,19,19,30,32,23,23,24,24,25,25,30,32,18,3,21,4,17,27,27,17,18,5,5,18) {
               $button = [UI]::GetDlgItem($window,$id)
               if (!$button -or ![UI]::IsWindowVisible($button)) { throw "Missing control $id" }
               [UI]::SendMessage($button,245,0,0) | Out-Null
+              if ($id -eq 7) {
+                foreach ($setting in 5,6,8,13,19,23,24,25,26,28,30,35,37,38,39,40,41,42) {
+                  if (![UI]::IsWindowVisible([UI]::GetDlgItem($window,$setting))) { throw "Setting hidden: $setting" }
+                }
+              }
               if ($id -eq 5 -and [UI]::IsWindowVisible($hud) -ne ([UI]::Text($window,5) -eq 'Auto overlay · On')) { throw 'Overlay setting' }
               if ($id -eq 3 -and ([UI]::Text($window,21) -ne 'Confirm' -or [UI]::Text($window,15) -ne 'Paste code')) { throw 'Join UI' }
 
@@ -129,7 +138,7 @@ jobs:
             [UI]::SendMessage([UI]::GetDlgItem($window,18),245,0,0) | Out-Null
             [UI]::SendMessage([UI]::GetDlgItem($window,17),245,0,0) | Out-Null
             if ('${{ matrix.folder }}' -eq 'downloads') {
-              foreach ($id in 18,22,26) { [UI]::SendMessage([UI]::GetDlgItem($window,$id),245,0,0) | Out-Null }
+              foreach ($id in 18,26) { [UI]::SendMessage([UI]::GetDlgItem($window,$id),245,0,0) | Out-Null }
               1..60 | ForEach-Object { if ([UI]::Text($window,26) -eq 'Checking...') { Start-Sleep -Milliseconds 250 } }
               Write-Host "Live GitHub result: $([UI]::Text($window,26))"
               [UI]::SendMessage([UI]::GetDlgItem($window,18),245,0,0) | Out-Null
@@ -144,6 +153,41 @@ jobs:
             if (!$p.HasExited -and $window) { [UI]::SendMessage($window,16,0,0) | Out-Null }
           }
           if ('${{ matrix.folder }}' -eq '.') {
+            $server = Start-Process node -ArgumentList 'site/server.mjs' -PassThru
+            try {
+              Start-Sleep -Seconds 1
+              $hostApp = Start-Process '.\LocalRelayTest.exe' -PassThru
+              if (!$hostApp.WaitForInputIdle(10000)) { throw 'Host timeout' }
+              Start-Sleep -Milliseconds 500
+              $hw = [UI]::FindWindow('EidoLive','Eido Analyser')
+              function ClickControl($win,$id){ [UI]::SendMessage([UI]::GetDlgItem($win,$id),245,0,0) | Out-Null }
+              ClickControl $hw 2
+              $original = [UI]::Text($hw,50)
+              Start-Sleep -Seconds 1
+              ClickControl $hw 14
+              if ([UI]::Text($hw,14) -ne 'Copied!') { throw 'Copy confirmation' }
+              $client = Start-Process '.\LocalRelayTest.exe' -PassThru
+              if (!$client.WaitForInputIdle(10000)) { throw 'Client timeout' }
+              Start-Sleep -Milliseconds 500
+              $cw = [UI]::FindWindow('EidoLive','Eido Analyser')
+              if ($cw -eq $hw) { throw 'Client window' }
+              foreach ($button in 3,15,21) { ClickControl $cw $button }
+              for ($j=0; $j -lt 100 -and [UI]::Text($cw,1) -ne 'Round trip received'; $j++){Start-Sleep -Milliseconds 200}
+              if ([UI]::Text($cw,1) -ne 'Round trip received') { throw 'Missing host acknowledgement' }
+              function ReadRoom($code) {
+                Invoke-RestMethod -Method Post -Uri http://127.0.0.1:3097/api/live-v1 -ContentType 'application/x-eido-live' -Body ("R"+$code+":0")
+              }
+              ClickControl $hw 22
+              $nextCode = [UI]::Text($hw,50)
+              Start-Sleep -Seconds 1
+              if ($original -eq $nextCode -or (ReadRoom $original) -ne 'WAIT' -or (ReadRoom $nextCode) -notmatch '^D') { throw 'Rotate code' }
+              ClickControl $hw 4
+              Start-Sleep -Seconds 1
+              if ((ReadRoom $nextCode) -ne 'WAIT') { throw 'Revoke code' }
+              Write-Host 'Windows host and client verified copy, RTT, rotation and revocation'
+            } finally {
+              foreach ($app in $hostApp,$client,$server) { if ($app -and !$app.HasExited) { $app.Kill(); $app.WaitForExit() } }
+            }
             Clear-Content $file
             $folder = Join-Path $env:RUNNER_TEMP 'test-runs'
             New-Item -Type Directory -Force $folder | Out-Null
@@ -214,7 +258,7 @@ jobs:
               Start-Sleep -Milliseconds 600
               Set-Content '.\UpdateFixture.exe.new' 'keep'
               Set-Content '.\UpdateFixture.exe.v0.12.0.bak' 'keep'
-              foreach ($id in 18,22,42) { [UI]::SendMessage([UI]::GetDlgItem($w,$id),245,0,0) | Out-Null }
+              foreach ($id in 18,42) { [UI]::SendMessage([UI]::GetDlgItem($w,$id),245,0,0) | Out-Null }
               $older = [UI]::GetDlgItem($w,43)
               for ($n=0;$n -lt 50 -and ![UI]::IsWindowVisible($older);$n++) { Start-Sleep -Milliseconds 100 }
               if (![UI]::IsWindowVisible($older)) { throw 'Saved runs missing' }
@@ -248,7 +292,7 @@ jobs:
 
           if ('${{ matrix.folder }}' -eq 'downloads' -and $env:GITHUB_REF_NAME -eq 'main') {
             Clear-Content $file
-            Expand-Archive '.\Eido-Analyser-0.13.1-Windows-x64.zip' -DestinationPath '.\previous'
+            Expand-Archive '.\Eido-Analyser-0.14-Windows-x64.zip' -DestinationPath '.\previous'
             $exe = '.\LiveFixture.exe'
             $before = (Get-FileHash $exe).Hash
             $old = Start-Process $exe -PassThru
@@ -256,7 +300,7 @@ jobs:
               if (!$old.WaitForInputIdle(10000)) { throw 'Fixture startup failed' }
               Start-Sleep -Seconds 1
               $w = [UI]::FindWindow('EidoLive','Eido Analyser')
-              foreach ($id in 18,22,26) { [UI]::SendMessage([UI]::GetDlgItem($w,$id),245,0,0) | Out-Null }
+              foreach ($id in 18,26) { [UI]::SendMessage([UI]::GetDlgItem($w,$id),245,0,0) | Out-Null }
               $b = [UI]::GetDlgItem($w,29)
               for ($i=0;$i -lt 120 -and ![UI]::IsWindowVisible($b);$i++) { Start-Sleep -Milliseconds 250 }
               if (![UI]::IsWindowVisible($b)) { throw 'Fixture did not detect the new version' }
@@ -268,25 +312,3 @@ jobs:
               Write-Host 'Repository ID live download, SHA-256, replacement and backup verified'
             } finally { if (!$old.HasExited -and $w) { [UI]::SendMessage($w,16,0,0) | Out-Null } }
           }
-
-  publish-0131:
-    needs: smoke
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Rinybow/eido-analyser-live' && github.event.before == '8b6b060cfc1110fef6906e106fb497b2c4ad7cf5c519c24c38cfe26884eff171'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - name: Publish verified Windows archive and English notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          git clone --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY.git" .
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          sed -n '/^## 0\.13\.1$/,/^## 0\.13$/{ /^## /d; p; }' CHANGELOG.md > notes.md
-          cd downloads
-          zip=Eido-Analyser-0.13.1-Windows-x64.zip
-          echo "b794f4a40c84fa2ff6dc489cf806638781ae605a1e273fbc80f832d78e7bbc5e  $zip" | sha256sum -c -
-          echo "561e3fbf5168bc2f187fb86ec4533bdcb7dcec9c0f382204564d5bb5b88b77df  EidoAnalyser.exe" | sha256sum -c -
-          jq -r '.body' version.json >> ../notes.md
-          gh release create v0.13.1 "$zip" "$zip.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Eido Analyser v0.13.1 — Stable" --notes-file ../notes.md

@@ -101,7 +101,7 @@ static void drawOverlay(H target){
    }
   }
  }
- if(target)GdiAlphaBlend(target,172,433,HW,HH,dc,0,0,HW,HH,0x01000000u|((D)alpha<<16));
+ if(target)GdiAlphaBlend(target,40,437,HW,HH,dc,0,0,HW,HH,0x01000000u|((D)alpha<<16));
  else{
   int size[2]={HW,HH},origin[2]={0,0};unsigned char blend[]={0,0,(unsigned char)alpha,1};
   H scaled=NULL;

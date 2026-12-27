@@ -6,14 +6,14 @@ static char *caption(int id){
  switch(id){
  case 2:return T("Créer une session","Create session");
  case 3:return T("Rejoindre","Join session");
- case 4:return joining?T("Annuler","Cancel"):T("Quitter","Leave session");
+ case 4:return mode==1?T("Révoquer le code","Revoke code"):joining?T("Annuler","Cancel"):T("Quitter","Leave session");
  case 5:return autoHud?T("Affichage auto · Oui","Auto overlay · On"):T("Affichage auto · Non","Auto overlay · Off");
  case 6:return english?"English":"Français";
  case 7:return theme==1?T("Aurore","Aurora"):theme==2?T("Crépuscule","Dusk"):theme==3?"Orokin":theme==4?T("Ambre","Amber"):"Cetus";
- case 22:return "Options";
+ case 22:return T("Nouveau code","New code");
  case 30:return T("Confidentialité et sécurité","Privacy && Security");
  case 31:return T("Code source GitHub","GitHub source");
- case 32:return T("Général","General");
+ case 32:return T("Retour","Back");
  case 33:return T("Réduire","Minimize");
  case 34:return T("Fermer","Close");
  case 23:return autoNight?T("Activé","On"):T("Désactivé","Off");
@@ -34,9 +34,9 @@ static char *caption(int id){
  case 9:return "<";
  case 10:return ">";
  case 11:return T("Dernier","Latest");
- case 12:sprintf(opacity,"%d %%",(alpha*100+127)/255);return opacity;
+ case 12:sprintf(opacity,T("Opacité · %d %%","Opacity · %d%%"),(alpha*100+127)/255);return opacity;
  case 13:return locked?T("Verrouillée","Locked"):T("Libre","Movable");
- case 14:return copiedId==14?T("Copié !","Copied!"):T("Copier le code","Copy code");
+ case 14:return copiedId==-1?T("Échec copie","Copy failed"):copiedId==14?T("Copié !","Copied!"):T("Copier le code","Copy code");
  case 15:return T("Coller","Paste code");
  case 16:return T("Reconnecter","Reconnect");
  case 17:return compact?T("Statistiques","Statistics"):T("Réduire","Collapse");
@@ -46,7 +46,7 @@ static char *caption(int id){
  case 45:return T("Actualiser","Refresh");
  case 18:return browsing?T("Retour","Back"):preferences?T("Terminé","Done"):available()&&!mode&&!hunting?T("Mise à jour","Update"):T("Réglages","Settings");
  case 19:return showClock?T("Activé","On"):T("Désactivé","Off");
- case 20:return T("Réinitialiser la position","Reset position");
+ case 20:return T("Recentrer","Reset position");
  case 21:return T("Confirmer","Confirm");
  default:return "";
  }
@@ -58,10 +58,12 @@ static void place(int id,int x,int y,int width){
  SetWindowPos(b,NULL,x,y+36,width,id?40:32,0x54);
  InvalidateRect(b,NULL,0);
 }
+static int mainSettings(void){return preferences&&!privacy&&!browsing;}
+static int windowWidth(void){return mainSettings()?1150:preferences||compact?738:912;}
 static void controls(void){
  int l=left();
  for(int i=1;i<=32;i++)ShowWindow(buttons[i],0);
- int width=preferences||compact?738:912;
+ int width=windowWidth();
  for(int i=33;i<=34;i++)SetWindowPos(buttons[i],NULL,width-44*(35-i),0,44,35,0x54);
  for(int i=35;i<=45;i++)ShowWindow(buttons[i],0);
  ShowWindow(box,0);ShowWindow(sourceBox,0);
@@ -74,32 +76,31 @@ static void controls(void){
    }
    return;
   }
-  place(32,26,22,115);place(22,149,22,116);place(30,273,22,249);place(18,568,22,126);
   if(privacy){
+   place(32,26,22,126);place(18,568,22,126);
    SetWindowPos(sourceBox,NULL,42,183,638,30,0x54);
    place(31,477,501,204);return;
   }
-  if(advanced){
-   place(23,42,150,194);place(24,264,150,194);place(25,486,150,194);
-   place(37,42,270,175);place(35,226,270,170);place(36,405,270,148);place(42,562,270,120);
+  place(30,718,22,248);place(18,978,22,126);
+  place(6,36,103,182);place(7,228,103,182);
+  place(5,36,151,182);place(38,228,151,182);
+  place(19,36,199,182);place(13,228,199,182);
+  place(40,36,247,182);place(41,228,247,182);
+  place(39,36,295,182);place(12,228,295,182);
+  place(8,36,343,182);place(20,228,343,182);
+  EnableWindow(buttons[38],autoHud);
+  EnableWindow(buttons[8],!hunting&&!locked);EnableWindow(buttons[20],!locked);EnableWindow(buttons[13],!placing);
+  if(mode)place(16,525,22,180);
+   place(23,452,150,194);place(24,674,150,194);place(25,896,150,194);
+   place(37,452,270,175);place(35,636,270,170);place(36,815,270,148);place(42,972,270,120);
    EnableWindow(buttons[42],folder[0]!=0);
    EnableWindow(buttons[36],folder[0]!=0);
-   place(26,42,451,231);place(28,281,451,203);
+   place(26,452,451,231);place(28,691,451,203);
    EnableWindow(buttons[26],update!=CHECKING&&update!=FETCHING&&update!=INSTALLED&&update!=RESTORE_ERROR);
    if(available()&&digest[0]){
-    place(29,492,451,188);
+    place(29,902,451,188);
     EnableWindow(buttons[29],!mode&&!hunting&&fileState!=2);
    }
-   return;
-  }
-  place(6,42,150,194);place(7,264,150,194);place(8,486,150,194);
-  place(40,34,486,134);place(41,542,486,144);
-  place(39,264,394,194);place(38,486,394,194);EnableWindow(buttons[38],autoHud);
-  place(19,42,262,194);place(12,264,262,194);place(13,486,262,194);
-  EnableWindow(buttons[8],!hunting&&!locked);EnableWindow(buttons[20],!locked);EnableWindow(buttons[13],!placing);
-  place(20,486,320,194);place(5,42,320,194);
-  if(mode)place(16,264,320,194);
-
   return;
  }
  place(18,l+540,25,126);
@@ -108,7 +109,7 @@ static void controls(void){
   place(4,l+16,219,192);place(21,l+224,219,426);
  }else{
   if(!mode){place(2,l+16,155,310);place(3,l+338,155,312);}
-  else if(mode==1){place(0,l+16,140,455);place(14,l+494,136,156);place(4,l+454,213,196);}
+  else if(mode==1){place(0,l+16,140,455);place(14,l+494,136,156);place(22,l+16,213,196);place(4,l+454,213,196);}
   else place(4,l+454,213,196);
   if(hist.count||!compact)place(17,compact?l+465:573,compact?296:603,compact?201:105);
  }
@@ -119,7 +120,7 @@ static void controls(void){
  EnableWindow(buttons[10],view>=0&&view<hist.count-1);
 }
 static void sizeWindow(void){
- SetWindowPos(win,NULL,0,0,preferences||compact?738:912,preferences?620:compact?428:706,6);
+ SetWindowPos(win,NULL,0,0,windowWidth(),preferences?620:compact?428:706,6);
 }
 static void roundBox(H dc,int x,int y,int w,int h,D fill,D edge){
  H brush=CreateSolidBrush(fill),pen=CreatePen(0,1,edge);
@@ -141,7 +142,7 @@ static void paintPreferences(H dc){
   label(dc,42,222,font,OK,info);
   panelText(dc,42,252,T("Solo hors ligne · Aucune donnée de chasse envoyée.","Offline solo · No hunt data sent."));
   panelText(dc,42,275,T("Hôte · Temps et résultats de 16 runs maximum. Aucun pseudo ni ligne brute.","Host · Timings and results for up to 16 runs. No names or raw log lines."));
-  panelText(dc,42,298,T("Client · Code, révision et identifiant temporaire. Accès avec le code.","Client · Code, revision and temporary ID. Anyone with the code can view results."));
+  panelText(dc,42,298,T("Client · Code, révision, ID temporaire et ping. Accès avec le code.","Client · Code, revision, temporary ID and ping. Anyone with the code can view results."));
   panelText(dc,42,321,T("Relais HTTPS · eido-analyser.onrender.com · Adresse IP visible du serveur.","HTTPS relay · eido-analyser.onrender.com · Server sees your IP address."));
   panelText(dc,42,344,T("Aucun accès à la mémoire du jeu. Aucune automatisation.","No game memory access or gameplay automation."));
   roundBox(dc,26,379,670,174,SURFACE,EDGE);
@@ -151,12 +152,18 @@ static void paintPreferences(H dc){
   panelText(dc,42,460,T("Outil indépendant, non approuvé par Digital Extremes. Utilisation à tes risques.","Unofficial tool. Not endorsed by Digital Extremes. Use at your own risk."));
   label(dc,42,510,mono,GOLD,"Eido Analyser  " VERSION);return;
  }
- panelText(dc,29,66,persistError?T("Échec de sauvegarde","Save failed"):T("Préférences enregistrées localement","Preferences saved locally"));
- if(advanced){
+ label(dc,26,22,big,WHITE,T("Réglages","Settings"));
+ panelText(dc,28,61,persistError?T("Échec de sauvegarde","Save failed"):T("Préférences enregistrées localement","Preferences saved locally"));
+ roundBox(dc,22,91,402,305,SURFACE,EDGE);
+ roundBox(dc,22,405,402,152,SURFACE,EDGE);
+ panelText(dc,38,413,placing?T("Déplace puis valide","Drag, then save"):T("Aperçu de l'overlay","Overlay preview"));
+ drawOverlay(dc);
+ SetViewportOrgEx(dc,410,36,NULL);
+ {
   roundBox(dc,26,91,670,117,SURFACE,EDGE);
-  panelText(dc,42,115,T("Afficher le bilan en fin de nuit","End-of-night summary"));
-  panelText(dc,264,115,T("Réduire en zone de notification","Minimize to tray"));
-  panelText(dc,486,115,T("Historique de connexion","Connection history"));
+  panelText(dc,42,115,T("Bilan de fin de nuit","End-of-night summary"));
+  panelText(dc,264,115,T("Réduire près de l’horloge","Minimize to tray"));
+  panelText(dc,486,115,T("Diagnostic réseau","Connection history"));
   roundBox(dc,26,218,670,166,SURFACE,EDGE);
   label(dc,42,225,font,WHITE,T("Sauvegarde des runs · Solo et hôte","Run backups · Solo and host"));
   panelText(dc,42,246,T("Un CSV par extraction · Timings et résultats uniquement.","One CSV per extraction · Timings and results only."));
@@ -194,18 +201,8 @@ static void paintPreferences(H dc){
    case RESTORE_ERROR:statusText=T("Vérifie le dossier · Ancien EXE conservé en .bak","Check the app folder · Original saved as .bak");break;
   }
   panelText(dc,42,510,statusText);
-  return;
+  SetViewportOrgEx(dc,0,36,NULL);
  }
- roundBox(dc,26,91,670,117,SURFACE,EDGE);
- panelText(dc,42,115,T("Langue","Language"));panelText(dc,264,115,T("Thème","Theme"));
- panelText(dc,486,115,T("Placement hors jeu","Desktop placement"));
- roundBox(dc,26,218,670,161,SURFACE,EDGE);
- panelText(dc,42,234,T("Afficher le temps avant le jour","Overlay dawn timer"));
- panelText(dc,264,234,T("Opacité du texte","Text opacity"));
- panelText(dc,486,234,T("Verrouillage de la position","Overlay position"));
- roundBox(dc,26,390,670,170,SURFACE,EDGE);
- panelText(dc,42,403,placing?T("Déplace puis valide","Drag, then save"):T("Aperçu en jeu","Overlay preview"));
- drawOverlay(dc);
 }
 static void sessionPanel(H dc,int l){
  label(dc,l,16,big,WHITE,"Eido Analyser");label(dc,l,54,font,mode&&state!=1?GOLD:DIM,info);
@@ -214,8 +211,13 @@ static void sessionPanel(H dc,int l){
  label(dc,l+415,17,mono,WHITE,countdown);
  int frame=(int)((GetTickCount64()/1000)%10);
  crescent(dc,l+259,29,c,phase.day?18:4+(frame<5?frame:9-frame));
- rect(dc,l+278,48,239,3,PANEL);rect(dc,l+278,48,239*phase.progress/1000,3,c);
- panelText(dc,l+278,55,phase.observed?"Cetus  /  EE.log":T("Cetus  /  Estimation","Cetus  /  Estimate"));
+ int filled=233*phase.progress/1000;
+ roundBox(dc,l+278,46,239,7,PANEL,EDGE);
+ roundBox(dc,l+278,46,filled+6,7,c,c);
+ roundBox(dc,l+277+filled,45,9,9,WHITE,c);
+ char cycleLabel[80];
+ sprintf(cycleLabel,"Cetus  /  %s  ·  %d%%  ·  %s",phase.day?T("Jour","Day"):T("Nuit","Night"),phase.progress/10,phase.observed?"EE.log":T("Estimation","Estimate"));
+ panelText(dc,l+278,56,cycleLabel);
  roundBox(dc,l,92,666,184,SURFACE,EDGE);
  if(joining){
   label(dc,l+16,107,medium,WHITE,T("Code de l'hôte","Host code"));
@@ -223,13 +225,18 @@ static void sessionPanel(H dc,int l){
     T("Colle le code, puis confirme ou appuie sur Entrée.","Paste your host's code, then confirm or press Enter."));
  }else if(mode==1){
   label(dc,l+16,104,font,WHITE,T("Code de session","Session code"));
-  panelText(dc,l+16,181,state==1?T("Même code pour toute l'escouade, entre les runs aussi.","Same code for the whole squad, across runs."):T("En attente du relais...","Waiting for relay..."));
+  panelText(dc,l+16,181,retireUI==1?T("Révocation en cours...","Revoking previous code..."):retireUI<0?T("Ancien code hors ligne sous 13 s après le dernier envoi.","Old code expires within 13 s of last upload."):copiedId==14?T("Code copié dans le presse-papiers.","Code copied to clipboard."):state==1?T("Même code pour toute l'escouade, entre les runs aussi.","Same code for the whole squad, across runs."):T("En attente du relais...","Waiting for relay..."));
  }else{
-  label(dc,l+16,108,medium,WHITE,mode==2?T("Session partagée","Shared session"):T("Solo automatique","Automatic solo"));
+  label(dc,l+16,108,medium,WHITE,mode==2?T("Session partagée","Shared session"):retireUI==1?T("Solo · Révocation...","Solo · Revoking code..."):retireUI<0?T("Solo · Expiration sous 13 s après le dernier envoi","Solo · Expires within 13 s of last upload"):T("Solo automatique","Automatic solo"));
   if(!mode){
+
    panelText(dc,l+16,211,T("Créer une session partage les temps et résultats sur 50 min (16 runs max.) via le relais.","Creating a session shares up to 16 runs of timings and results over 50 minutes via the relay."));
    panelText(dc,l+16,235,T("Toute personne avec le code peut les voir. Aucun pseudo ni ligne du journal.","Anyone with the code can view them. No names or raw log lines."));
   }else{
+   char measurement[100];
+   if(peerUI&&state==1)sprintf(measurement,T("Aller-retour vers l'hôte via le relais  ·  %d ms","Round trip to host via relay  ·  %d ms"),peerUI);
+   else sprintf(measurement,"%s",T("Aller-retour vers l'hôte  ·  en attente","Host round trip  ·  awaiting sample"));
+   label(dc,l+16,210,font,OK,measurement);
    panelText(dc,l+16,152,T("Timings de l'hôte · Reconnexion automatique","Host timings · Automatic reconnect"));
    panelText(dc,l+16,179,T("Quitter la session réactive le mode solo.","Leave the session to resume automatic solo."));
   }

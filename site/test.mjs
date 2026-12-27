@@ -69,5 +69,31 @@ try{
    assert.ok(held>0&&held<1800)
  }
  assert.equal((await waitForChange(8))[0],'SAME')
+ const call=async(body,headers={})=>{
+  const r=await fetch('http://127.0.0.1:'+s.address().port+'/api/live-v1',{method:'POST',
+    headers:{'Content-Type':'application/x-eido-live',...headers},body})
+  return [await r.text(),r.headers.get('X-Eido-Ack')]
+ }
+ await post('P'+secret+':1',409)
+ assert.equal(await post('P'+key+':0'),'WAIT')
+ const probe=call('P'+secret+':0')
+ const probes=[1,2,3].map(i=>call('R'+key+':8',{'X-Eido-Wait':'1','X-Eido-Viewer':String(i).repeat(32),'X-Eido-Probe':'1'}))
+ assert.match((await probe)[0],/^P[1-3]$/)
+ await new Promise(resolve=>setTimeout(resolve,100))
+ assert.equal(await post('P'+secret+':0'),'P3')
+ const ack=call('P'+secret+':3')
+ for(const [,flag] of await Promise.all(probes))assert.equal(flag,'1')
+ await post('X'+key+':0')
+ assert.equal(await read(8),'SAME')
+ const waitingOld=waitForChange(8)
+ await new Promise(resolve=>setTimeout(resolve,80))
+ assert.equal(await post('X'+secret+':0'),'CLOSED')
+ assert.equal((await waitingOld)[0],'WAIT')
+ assert.equal((await ack)[0],'WAIT')
+ assert.equal(await read(0),'WAIT')
+ const replacement=await post('H'+'f'.repeat(32)+':1:'+row)
+ assert.notEqual(replacement,key)
+ assert.equal(await post('R'+replacement+':0'),'D1:'+row)
+ await post('X'+secret+':0:1',400)
  console.log('relay OK · host + 3 clients')
 }finally{s.close()}

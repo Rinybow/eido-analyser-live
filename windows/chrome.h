@@ -1,6 +1,38 @@
 // Only subclass our own buttons. No global pointer or keyboard hooks.
 static H originals[46];
-static int hot,amount[46];
+static int hot,amount[46],slide[46];
+static int toggleValue(int i){
+ switch(i){
+ case 5:return autoHud;
+ case 13:return locked;
+ case 19:return showClock;
+ case 23:return autoNight;
+ case 24:return toTray;
+ case 25:return diagnostics;
+ case 28:return autoCheck;
+ case 37:return saveRuns;
+ case 38:return standby;
+ case 40:return showLast;
+ case 41:return showShrine;
+ default:return -1;
+ }
+}
+static char *toggleLabel(int id){
+ switch(id){
+ case 5:return T("Overlay auto","Auto overlay");
+ case 13:return T("Verrouiller","Lock position");
+ case 19:return T("Temps avant jour","Dawn timer");
+ case 28:return T("Au démarrage","On startup");
+ case 37:return T("Sauvegarde","Save runs");
+ case 38:return T("Avant la chasse","Before hunt");
+ case 40:return "Last Limb";
+ case 41:return T("Temps d'autel","Shrine time");
+ default:return toggleValue(id)?T("Activé","On"):T("Désactivé","Off");
+ }
+}
+static void syncSwitches(void){
+ for(int i=1;i<=45;i++)slide[i]=toggleValue(i)>0?12:0;
+}
 static I hoverProc(H w,D msg,U wp,I lp){
  int i=1;while(i<=45&&buttons[i]!=w)i++;
  if(i>45||!originals[i])return DefWindowProcA(w,msg,wp,lp);
@@ -14,6 +46,11 @@ static void animate(void){
  int moving=0;
  for(int i=1;i<=45;i++){
   int goal=i==hot?6:0;
+  int target=toggleValue(i)>0?12:0;
+  if(slide[i]!=target){
+   slide[i]+=slide[i]<target?2:-2;
+   moving=1;InvalidateRect(buttons[i],NULL,0);
+  }
   if(amount[i]!=goal){
    amount[i]+=amount[i]<goal?1:-1;moving=1;
    InvalidateRect(buttons[i],NULL,0);

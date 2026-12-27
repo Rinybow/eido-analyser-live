@@ -28,7 +28,7 @@ export function makeLive(now=Date.now){
   if(!(Number(req.headers['content-length'])<=9000))return end(413,'')
   let body=''
   for await(const buf of req){body+=buf.toString('utf8');if(body.length>9000)return end(413,'')}
-  const m=/^([HR])([0-9a-f]{32}):(\d{1,8})(?::([0-9,;]*))?$/.exec(body)
+  const m=/^([HRPX])([0-9a-f]{32}):(\d{1,8})(?::([0-9,;]*))?$/.exec(body)
   if(!m)return end(400,'')
   const [,type,key,id,payload]=m
   // Count active viewers, never IPs or game accounts. Older readers stay compatible.
@@ -37,44 +37,88 @@ export function makeLive(now=Date.now){
    if(viewer&&/^[a-f0-9]{32}$/.test(viewer)&&(viewers.size<32||viewers.has(viewer)))viewers.set(viewer,t)
    res.setHeader('X-Eido-Count',String(1+viewers.size))
   }
+  // The host alone can revoke a code or acknowledge a round trip.
+  const roomKey=type==='R'?key:createHash('sha256').update('eido-v1:'+key).digest('hex').slice(0,32)
+  const current=rooms.get(roomKey)
+  const notifyAll=set=>{for(const wake of set)wake()}
+  async function hold(set,ms){
+   const start=Date.now()
+   await new Promise(resolve=>{
+    const finish=()=>{
+     if(!set.delete(finish))return
+     pending--
+     clearTimeout(timer)
+     res.off('close',finish)
+     resolve()
+    }
+    const timer=setTimeout(finish,ms)
+    pending++
+    set.add(finish)
+    res.once('close',finish)
+   })
+   if(!res.destroyed)res.setHeader('X-Eido-Held',String(Math.max(0,Date.now()-start)))
+  }
+  if(type==='X'){
+   if(id!=='0'||payload!==undefined)return end(400,'')
+   if(current){
+    rooms.delete(roomKey)
+    notifyAll(current.listeners)
+    notifyAll(current.probe.host)
+   }
+   return end(200,'CLOSED')
+  }
+  if(type==='P'){
+   if(payload!==undefined)return end(400,'')
+   if(!current||now()-current.time>12500)return end(200,'WAIT')
+   const probe=current.probe
+   if(+id>probe.sent)return end(409,'')
+   if(+id>probe.ack){
+    probe.ack=+id
+    notifyAll(current.listeners)
+   }
+   if(probe.sent===probe.ack&&!probe.host.size&&pending<512&&!res.destroyed)await hold(probe.host,4000)
+   if(res.destroyed)return
+   if(rooms.get(roomKey)?.probe!==probe)return end(200,'WAIT')
+   return end(200,'P'+probe.sent)
+  }
   if(type==='H'){
    if(payload===undefined||!/^((?:\d{1,10},){44}\d{1,10};){0,16}$/.test(payload)||payload.split(/[,;]/).some(x=>Number(x)>1999999999))return end(400,'')
-   const code=createHash('sha256').update('eido-v1:'+key).digest('hex').slice(0,32)
+   const code=roomKey
    const prev=rooms.get(code)
    if(!prev&&rooms.size>=512)return end(503,'')
    if(prev&&(+id<prev.id||(+id===prev.id&&payload!==prev.payload)))return end(409,'')
    const viewers=prev?.viewers??new Map()
    presence(viewers)
    const listeners=prev?.listeners??new Set()
-   rooms.set(code,{id:+id,payload,time:t,viewers,listeners})
+   const probe=prev?.probe??{host:new Set(),sent:0,ack:0,clients:new Map()}
+   res.setHeader('X-Eido-Probes','1')
+   rooms.set(code,{id:+id,payload,time:t,viewers,listeners,probe})
    if(prev&&prev.id!==+id)for(const notify of listeners)notify()
    return end(200,code)
   }
   if(payload!==undefined)return end(400,'')
   let room=rooms.get(key)
   if(!room||now()-room.time>12500)return end(200,'WAIT')
-  // Backward compatible: hold only requests explicitly opting in. Never wait on a new revision.
-  if(req.headers['x-eido-wait']==='1'&&+id===room.id&&room.listeners.size<8&&pending<512&&!res.destroyed){
-   const start=Date.now(),listeners=room.listeners
-   await new Promise(resolve=>{
-    const finish=()=>{
-     if(!listeners.delete(finish))return
-     pending--
-     clearTimeout(timer)
-     res.off('close',finish)
-     resolve()
-    }
-    const timer=setTimeout(finish,1800)
-    pending++
-    listeners.add(finish)
-    res.once('close',finish)
-   })
+  const viewer=req.headers['x-eido-viewer'],probe=room.probe
+  if(req.headers['x-eido-probe']==='1'&&/^[a-f0-9]{32}$/.test(viewer)){
+   for(const [k,v] of probe.clients)if(t-v.time>30000)probe.clients.delete(k)
+   if(probe.clients.size<32&&probe.sent<99999999&&t-(probe.clients.get(viewer)?.time??-Infinity)>=5000){
+    probe.clients.set(viewer,{ticket:++probe.sent,time:t})
+    notifyAll(probe.host)
+   }
+  }
+  const acknowledged=()=>probe.clients.has(viewer)&&probe.clients.get(viewer).ticket<=probe.ack
+  if(!acknowledged()&&req.headers['x-eido-wait']==='1'&&+id===room.id&&room.listeners.size<8&&pending<512&&!res.destroyed){
+   await hold(room.listeners,1800)
    if(res.destroyed)return
-   res.setHeader('X-Eido-Held',String(Math.max(0,Date.now()-start)))
    room=rooms.get(key)
    if(!room||now()-room.time>12500)return end(200,'WAIT')
   }
-  presence(room.viewers,req.headers['x-eido-viewer'])
+  if(room.probe===probe&&acknowledged()){
+   res.setHeader('X-Eido-Ack','1')
+   probe.clients.delete(viewer)
+  }
+  presence(room.viewers,viewer)
   return end(200,+id===room.id?'SAME':'D'+room.id+':'+room.payload)
  }
 }

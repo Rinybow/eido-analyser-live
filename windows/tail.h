@@ -38,7 +38,7 @@ static int tail(void){
  sep-=7;*sep=0;
  D attr=GetFileAttributesW(path);
  *sep='\\';
- if(attr==0xffffffffu||(attr&0x400)||!(attr&0x10)){stopWatching();fileState=0;return 0;}
+ if(attr==0xffffffffu||(attr&0x400)||!(attr&0x10)){stopWatching();nextScan=now+1000;fileState=0;return 0;}
  startWatching(sep);
  H f=CreateFileW(path,0x80000000u,7,NULL,3,0x00200000,NULL);
  fileState=0;

@@ -2,11 +2,11 @@
 
 **Suis tes temps de chasse aux Eidolons en direct sur Warframe, en solo ou en escouade.** L’overlay transparent affiche Water, les temps entre chaque membre, Last Limb, Shrine et Capshot. Tu peux suivre un seul Teralyst ou enchaîner les tricaps toute la nuit.
 
-**[Télécharger la v0.13.1 pour Windows x64](downloads/Eido-Analyser-0.13.1-Windows-x64.zip?raw=1)** · [Nouveautés en anglais](CHANGELOG.md) · [English](README.md) / [Français](README.fr.md) · [Confidentialité et sécurité](#confidentialité-et-sécurité)
+**[Télécharger la v0.14.0 (test) pour Windows x64](downloads/Eido-Analyser-0.14-Windows-x64.zip?raw=1)** · [Nouveautés en anglais](CHANGELOG.md) · [English](README.md) / [Français](README.fr.md) · [Confidentialité et sécurité](#confidentialité-et-sécurité)
 
 ![Illustration de l’accueil en solo et de l’overlay du Gantulyst avec des temps d’exemple](docs/preview.svg)
 
-*Illustration avec des temps d’exemple.* **Pour tester sans lancer Warframe**, ouvre **Réglages → Général → Placer sur l’écran**.
+*Illustration avec des temps d’exemple.* **Pour tester sans lancer Warframe**, ouvre **Réglages → Placer sur l’écran**.
 
 ## Démarrer une chasse
 
@@ -18,7 +18,11 @@ Décompresse le ZIP et lance `Eido Analyser.exe`. Aucun compte, aucune installat
 | **Hôte** | Clique sur **Créer une session** puis **Copier le code**. Partage ce code avec trois coéquipiers maximum. |
 | **Client** | Clique sur **Rejoindre → Coller le code → Confirmer**. L’application arrête de lire ton journal et affiche les temps de l’hôte. |
 
-**Après la chasse**, ouvre **Statistiques → Bilan de nuit** pour comparer tes meilleurs temps et tes moyennes. Les Teralysts seuls et les tricaps sont comptés séparément. Si tu as activé les sauvegardes CSV, retrouve tes runs dans **Réglages → Options → Historique**.
+**Après la chasse**, ouvre **Statistiques → Bilan de nuit** pour comparer tes meilleurs temps et tes moyennes. Les Teralysts seuls et les tricaps sont comptés séparément. Si tu as activé les sauvegardes CSV, retrouve tes runs dans **Réglages → Historique**.
+
+**Nouveau code** remplace l’invitation en gardant la chasse. **Révoquer le code** arrête le partage et repasse en solo. Les anciens clients gardent les temps déjà reçus. En cas de coupure, le relais cesse de servir l’ancien code 12,5 s après le dernier envoi.
+
+**Aller-retour** mesure le trajet client → relais → hôte → relais → client environ toutes les 15 s. Le temps inclut les attentes réseau. Les deux joueurs doivent utiliser la v0.14 ou plus récente. Le délai du relais seul reste indiqué séparément.
 
 <details>
 <summary>Overlay, historique et mises à jour</summary>
@@ -26,7 +30,7 @@ Décompresse le ZIP et lance `Eido Analyser.exe`. Aucun compte, aucune installat
 ### Affichage
 
 - L’overlay automatique est activé par défaut. **Avant la chasse** affiche l’état de la connexion et le compte à rebours de Cetus, même sur le bureau. Vert indique que le journal ou la connexion est disponible. Orange indique une attente. Le symbole ~ signale une estimation, ajustée dès qu’un repère horaire des Plaines est disponible.
-- Dans **Réglages → Général**, choisis la taille (80, 100, 120 ou 140 %). Déverrouille l’overlay pour le déplacer ou réinitialiser sa position. Clique sur **Placer sur l’écran**, déplace l’aperçu puis valide la position.
+- Dans **Réglages**, choisis la taille (80, 100, 120 ou 140 %). Déverrouille l’overlay pour le déplacer ou réinitialiser sa position. Clique sur **Placer sur l’écran**, déplace l’aperçu puis valide la position.
 - Chaque Eidolon remplace le précédent. Water, les temps des membres, Capshot et le numéro du run restent visibles. Le compte à rebours avant le jour est facultatif.
 - **Last Limb** mesure le temps depuis le début du run jusqu’au dernier membre. **Autel** (Shrine) apparaît au lancement du Gantulyst et de l’Hydrolyst. Tu peux masquer chaque valeur séparément.
 
@@ -35,12 +39,12 @@ Décompresse le ZIP et lance `Eido Analyser.exe`. Aucun compte, aucune installat
 - **2/4** signifie un hôte et un spectateur actif. Le compteur inclut les clients et les onglets web connectés, indépendamment de l’escouade en jeu. Les anciens clients sans identifiant temporaire restent invisibles. Les identifiants expirent après 10 secondes sans requête, plus le délai de rafraîchissement du relais.
 - Les pseudos restent sur ton PC. Un point d’interrogation indique une Warframe déduite des événements. L’historique en direct disparaît à l’arrêt de la session, au renouvellement du journal ou à la fermeture du logiciel.
 - Un seul tricap suffit pour consulter le bilan, même si tu démarres en milieu de nuit. Les runs Teralyst sont comptés à la sortie des Plaines, du début du run à la capture. L’application garde 48 tentatives en mémoire et partage les 16 dernières en session. Les runs sont regroupés sur une période de 50 minutes avant la dernière rencontre.
-- **Réglages → Options → Choisir le dossier** active les sauvegardes CSV en solo et en tant qu’hôte. Chaque extraction détectée enregistre les temps en millisecondes, sans pseudos ni lignes du journal. **Ouvrir le dossier** affiche les fichiers. Désactiver les sauvegardes conserve les fichiers existants.
+- **Réglages → Choisir le dossier** active les sauvegardes CSV en solo et en tant qu’hôte. Chaque extraction détectée enregistre les temps en millisecondes, sans pseudos ni lignes du journal. **Ouvrir le dossier** affiche les fichiers. Désactiver les sauvegardes conserve les fichiers existants.
 - **Historique** lit les 200 dernières sauvegardes compatibles du dossier choisi. Les dates de modification sont en UTC. Les moyennes et records utilisent les temps positifs enregistrés. Un tiret indique une valeur absente, notamment dans les anciens fichiers.
 
 ### Mises à jour
 
-- **Réglages → Options** permet de gérer le bilan de fin de nuit, la réduction dans la zone de notification, les diagnostics et les mises à jour. La vérification au démarrage est désactivée par défaut.
+- **Réglages** permet de gérer le bilan de fin de nuit, la réduction dans la zone de notification, les diagnostics et les mises à jour. La vérification au démarrage est désactivée par défaut.
 - **Vérifier les mises à jour** compare la version installée à celle de GitHub, versions bêta comprises. L’application consulte `downloads/version.json` via l’API GitHub avec l’identifiant du dépôt (1504973666), puis la dernière release si nécessaire. Elle ne transmet ni journal ni code de session.
 - **Mettre à jour** récupère l’exécutable depuis la branche ou le tag correspondant et vérifie son SHA-256 avec la valeur du même dépôt.
 - Quitte la session et attends la fin de la chasse pour installer la mise à jour. Utilise un dossier local accessible en écriture. Clique sur **Relancer** après vérification. Si le remplacement est interrompu, redonne au fichier de sauvegarde `.bak` le nom de l’exécutable d’origine.
