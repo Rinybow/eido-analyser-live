@@ -2,7 +2,7 @@
 
 **Suis tes temps de chasse aux Eidolons en direct sur Warframe, en solo ou en escouade.** L’overlay transparent affiche Water, les temps entre chaque membre, Last Limb, Shrine et Capshot. Tu peux suivre un seul Teralyst ou enchaîner les tricaps toute la nuit.
 
-**[Télécharger la v0.14.0 (test) pour Windows x64](downloads/Eido-Analyser-0.14-Windows-x64.zip?raw=1)** · [Nouveautés en anglais](CHANGELOG.md) · [English](README.md) / [Français](README.fr.md) · [Confidentialité et sécurité](#confidentialité-et-sécurité)
+**[Télécharger la v0.14.0 pour Windows x64](downloads/Eido-Analyser-0.14-Windows-x64.zip?raw=1)** · [Nouveautés en anglais](CHANGELOG.md) · [English](README.md) / [Français](README.fr.md) · [Confidentialité et sécurité](#confidentialité-et-sécurité)
 
 ![Illustration de l’accueil en solo et de l’overlay du Gantulyst avec des temps d’exemple](docs/preview.svg)
 

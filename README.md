@@ -2,7 +2,7 @@
 
 **Live Eidolon timings for Warframe, solo or with your squad.** See Water, limb splits, Last Limb, Shrine and Capshot in a transparent overlay. Follow one Teralyst or a full night of tricaps.
 
-**[Download v0.14.0 (test) for Windows x64](downloads/Eido-Analyser-0.14-Windows-x64.zip?raw=1)** · [What's new](CHANGELOG.md) · [English](README.md) / [Français](README.fr.md) · [Privacy & security](#privacy--security)
+**[Download v0.14.0 for Windows x64](downloads/Eido-Analyser-0.14-Windows-x64.zip?raw=1)** · [What's new](CHANGELOG.md) · [English](README.md) / [Français](README.fr.md) · [Privacy & security](#privacy--security)
 
 ![Illustration of the solo dashboard and transparent Gantulyst overlay with sample timings for run 4](docs/preview.svg)
 
