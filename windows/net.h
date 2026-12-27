@@ -148,6 +148,8 @@ static void disconnect(void){
 static D worker(H unused){
  int wait=-1,last=-1,delay=500;
  U sent=0,nextProbe=0,validUntil=0;
+ I frequency=0,probeStart=0;
+ QueryPerformanceFrequency(&frequency);
  for(;;){
   WaitForSingleObject(wake,(D)wait);
   enter();int g=generation,m=mode,r=revision;
@@ -171,8 +173,11 @@ static D worker(H unused){
   if(m==2&&startTime>=nextProbe){
    memcpy(viewerHeader+headerEnd,L("X-Eido-Probe: 1\r\n"),sizeof(L"X-Eido-Probe: 1\r\n"));
    sent=startTime;nextProbe=startTime+15000;
+   if(!QueryPerformanceCounter(&probeStart))probeStart=0;
   }
   int ok=post(SERVER),ms=(int)(GetTickCount64()-startTime),state=0,changed=0,next=seq;
+  I probeEnd=0;
+  if(m==2&&sent&&ok&&acknowledged==1)QueryPerformanceCounter(&probeEnd);
   if(ok&&m==1&&hexok(in)){enter();if(g==generation&&!strcmp(code,in))state=1;leave();}
   if(ok&&m==2){
    if(!strcmp(in,"WAIT"))state=2;
@@ -189,7 +194,11 @@ static D worker(H unused){
    if(enable!=probeEnabled){probeEnabled=enable;if(probeWake)SetEvent(probeWake);}
    U endTime=GetTickCount64();
    if(m==2&&state==1&&sent&&acknowledged==1&&endTime-sent<10000){
-    peerMs=(int)(endTime-sent);validUntil=endTime+30000;sent=0;
+    peerMs=(int)(endTime-sent);
+    if(frequency>0&&probeStart>0&&probeEnd>probeStart)
+     peerMs=(int)(((probeEnd-probeStart)*1000+frequency/2)/frequency);
+    if(!peerMs)peerMs=1;
+    validUntil=endTime+30000;sent=0;
    }
    if(state!=1||endTime>=validUntil)peerMs=0;
    if(state!=1)sent=0;

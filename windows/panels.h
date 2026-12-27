@@ -120,7 +120,16 @@ static void controls(void){
  EnableWindow(buttons[10],view>=0&&view<hist.count-1);
 }
 static void sizeWindow(void){
- SetWindowPos(win,NULL,0,0,windowWidth(),preferences?620:compact?428:706,6);
+ int width=windowWidth(),height=preferences?620:compact?428:706;
+ int bounds[4],monitor[10]={40};
+ if(GetWindowRect(win,bounds)&&GetMonitorInfoW(MonitorFromRect(bounds,2),monitor)){
+  int x=bounds[0],y=bounds[1];
+  if(x+width>monitor[7])x=monitor[7]-width;
+  if(y+height>monitor[8])y=monitor[8]-height;
+  if(x<monitor[5])x=monitor[5];
+  if(y<monitor[6])y=monitor[6];
+  SetWindowPos(win,NULL,x,y,width,height,4);
+ }else SetWindowPos(win,NULL,0,0,width,height,6);
 }
 static void roundBox(H dc,int x,int y,int w,int h,D fill,D edge){
  H brush=CreateSolidBrush(fill),pen=CreatePen(0,1,edge);

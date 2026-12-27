@@ -58,10 +58,15 @@ export function makeLive(now=Date.now){
    })
    if(!res.destroyed)res.setHeader('X-Eido-Held',String(Math.max(0,Date.now()-start)))
   }
+  // Keep only a short-lived marker so a delayed upload cannot reopen a closed room.
+  if(type==='X'&&(id!=='0'||payload!==undefined))return end(400,'')
+  if(current?.revoked){
+   if(type==='X')return end(200,'CLOSED')
+   return type==='H'?end(409,''):end(200,'WAIT')
+  }
   if(type==='X'){
-   if(id!=='0'||payload!==undefined)return end(400,'')
    if(current){
-    rooms.delete(roomKey)
+    rooms.set(roomKey,{revoked:true,time:now()})
     notifyAll(current.listeners)
     notifyAll(current.probe.host)
    }
@@ -98,11 +103,13 @@ export function makeLive(now=Date.now){
   }
   if(payload!==undefined)return end(400,'')
   let room=rooms.get(key)
-  if(!room||now()-room.time>12500)return end(200,'WAIT')
+  if(!room||room.revoked||now()-room.time>12500)return end(200,'WAIT')
   const viewer=req.headers['x-eido-viewer'],probe=room.probe
   if(req.headers['x-eido-probe']==='1'&&/^[a-f0-9]{32}$/.test(viewer)){
    for(const [k,v] of probe.clients)if(t-v.time>30000)probe.clients.delete(k)
-   if(probe.clients.size<32&&probe.sent<99999999&&t-(probe.clients.get(viewer)?.time??-Infinity)>=5000){
+   if(t-(probe.window??-Infinity)>=5000){probe.window=t;probe.requests=0}
+   if(probe.requests<8&&probe.clients.size<32&&probe.sent<99999999&&t-(probe.clients.get(viewer)?.time??-Infinity)>=5000){
+    probe.requests++
     probe.clients.set(viewer,{ticket:++probe.sent,time:t})
     notifyAll(probe.host)
    }
@@ -112,7 +119,7 @@ export function makeLive(now=Date.now){
    await hold(room.listeners,1800)
    if(res.destroyed)return
    room=rooms.get(key)
-   if(!room||now()-room.time>12500)return end(200,'WAIT')
+   if(!room||room.revoked||now()-room.time>12500)return end(200,'WAIT')
   }
   if(room.probe===probe&&acknowledged()){
    res.setHeader('X-Eido-Ack','1')

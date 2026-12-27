@@ -91,6 +91,8 @@ try{
  assert.equal((await waitingOld)[0],'WAIT')
  assert.equal((await ack)[0],'WAIT')
  assert.equal(await read(0),'WAIT')
+ await send(9,row,409)
+ assert.equal(await read(0),'WAIT')
  const replacement=await post('H'+'f'.repeat(32)+':1:'+row)
  assert.notEqual(replacement,key)
  assert.equal(await post('R'+replacement+':0'),'D1:'+row)

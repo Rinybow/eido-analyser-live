@@ -146,3 +146,6 @@ API(kernel32,int,FindNextFileW,H,H);
 API(kernel32,int,FindClose,H);
 API(kernel32,int,FileTimeToSystemTime,H,H);
 API(user32,int,PeekMessageA,H,H,D,D,D);
+API(user32,int,GetMonitorInfoW,H,H);
+API(kernel32,int,QueryPerformanceCounter,I*);
+API(kernel32,int,QueryPerformanceFrequency,I*);
