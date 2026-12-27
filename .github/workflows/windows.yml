@@ -11,6 +11,14 @@ jobs:
           git clone --no-checkout --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git checkout --detach "$GITHUB_SHA"
+      - name: Check repository ID routing
+        run: |
+          echo "Repository ID $GITHUB_REPOSITORY_ID"
+          curl -sS -o /dev/null -w 'Web %{http_code} %{redirect_url}\n' "https://github.com/repositories/$GITHUB_REPOSITORY_ID"
+          for name in version.json EidoAnalyser.exe; do
+            curl -fsS -H 'Accept: application/vnd.github.raw+json' "https://api.github.com/repositories/$GITHUB_REPOSITORY_ID/contents/downloads/$name?ref=main" -o "/tmp/$name"
+            cmp "/tmp/$name" "downloads/$name"
+          done
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24.x'
