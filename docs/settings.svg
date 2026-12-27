@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1150" height="620" viewBox="0 0 1150 620" font-family="Segoe UI, Arial, sans-serif"><title>Eido Analyser · Settings preview</title>
+<rect x="0" y="0" width="1150" height="620" rx="10" fill="#090e19" stroke="#2a4158"/>
+<rect x="0" y="0" width="1150" height="35" rx="10" fill="#111b2b" stroke="#2a4158"/>
+<text x="19" y="23" fill="#74e6de" font-size="16" font-weight="400" text-anchor="start">◆</text>
+<text x="45" y="23" fill="#f1f6f9" font-size="15" font-weight="400" text-anchor="start">Eido Analyser</text>
+<text x="156" y="23" fill="#97aec4" font-size="14" font-weight="400" text-anchor="start">v0.14.0</text>
+<text x="1068" y="24" fill="#f1f6f9" font-size="20" font-weight="400" text-anchor="start">−     ×</text>
+<text x="26" y="85" fill="#f1f6f9" font-size="28" font-weight="700" text-anchor="start">Settings</text>
+<text x="28" y="111" fill="#97aec4" font-size="14" font-weight="400" text-anchor="start">Preferences saved locally</text>
+<rect x="718" y="58" width="248" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="842.0" y="84" fill="#f1f6f9" font-size="16" font-weight="500" text-anchor="middle">Privacy &amp; Security</text>
+<rect x="978" y="58" width="126" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="1041.0" y="84" fill="#f1f6f9" font-size="16" font-weight="500" text-anchor="middle">Done</text>
+<rect x="22" y="127" width="402" height="305" rx="10" fill="#111b2b" stroke="#2a4158"/>
+<rect x="22" y="441" width="402" height="152" rx="10" fill="#111b2b" stroke="#2a4158"/>
+<rect x="36" y="139" width="182" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="127.0" y="165" fill="#f1f6f9" font-size="16" font-weight="500" text-anchor="middle">English</text>
+<rect x="228" y="139" width="182" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="319.0" y="165" fill="#f1f6f9" font-size="16" font-weight="500" text-anchor="middle">Cetus</text>
+<rect x="36" y="187" width="182" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="46" y="212" fill="#f1f6f9" font-size="14" font-weight="400" text-anchor="start">Auto overlay</text>
+<rect x="169" y="197" width="38" height="20" rx="10" fill="#74e6de" stroke="none"/>
+<rect x="190" y="200" width="14" height="14" rx="7" fill="#090e19" stroke="none"/>
+<rect x="228" y="187" width="182" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="238" y="212" fill="#f1f6f9" font-size="14" font-weight="400" text-anchor="start">Before hunt</text>
+<rect x="361" y="197" width="38" height="20" rx="10" fill="#74e6de" stroke="none"/>
+<rect x="382" y="200" width="14" height="14" rx="7" fill="#090e19" stroke="none"/>
+<rect x="36" y="235" width="182" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="46" y="260" fill="#f1f6f9" font-size="14" font-weight="400" text-anchor="start">Dawn timer</text>
+<rect x="169" y="245" width="38" height="20" rx="10" fill="#74e6de" stroke="none"/>
+<rect x="190" y="248" width="14" height="14" rx="7" fill="#090e19" stroke="none"/>
+<rect x="228" y="235" width="182" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="238" y="260" fill="#f1f6f9" font-size="14" font-weight="400" text-anchor="start">Lock position</text>
+<rect x="361" y="245" width="38" height="20" rx="10" fill="#2a4158" stroke="none"/>
+<rect x="364" y="248" width="14" height="14" rx="7" fill="#f1f6f9" stroke="none"/>
+<rect x="36" y="283" width="182" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="46" y="308" fill="#f1f6f9" font-size="14" font-weight="400" text-anchor="start">Last Limb</text>
+<rect x="169" y="293" width="38" height="20" rx="10" fill="#74e6de" stroke="none"/>
+<rect x="190" y="296" width="14" height="14" rx="7" fill="#090e19" stroke="none"/>
+<rect x="228" y="283" width="182" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="238" y="308" fill="#f1f6f9" font-size="14" font-weight="400" text-anchor="start">Shrine time</text>
+<rect x="361" y="293" width="38" height="20" rx="10" fill="#74e6de" stroke="none"/>
+<rect x="382" y="296" width="14" height="14" rx="7" fill="#090e19" stroke="none"/>
+<rect x="36" y="331" width="182" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="127.0" y="357" fill="#f1f6f9" font-size="16" font-weight="500" text-anchor="middle">Size · 100%</text>
+<rect x="228" y="331" width="182" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="319.0" y="357" fill="#f1f6f9" font-size="16" font-weight="500" text-anchor="middle">Opacity · 100%</text>
+<rect x="36" y="379" width="182" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="127.0" y="405" fill="#f1f6f9" font-size="16" font-weight="500" text-anchor="middle">Place on screen</text>
+<rect x="228" y="379" width="182" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="319.0" y="405" fill="#f1f6f9" font-size="16" font-weight="500" text-anchor="middle">Reset position</text>
+<text x="38" y="466" fill="#97aec4" font-size="14" font-weight="400" text-anchor="start">Overlay preview</text>
+<g transform="translate(40 473)">
+<text x="5" y="21" font-size="21" fill="#f1f6f9" font-weight="700" >Gantulyst</text>
+<text x="151" y="21" font-size="16" fill="#f1f6f9" font-weight="600" >Run #4</text>
+<text x="281" y="21" font-size="17" fill="#f1f6f9" font-weight="700" >18:42</text>
+<path fill="white" d="M267 6a8 8 0 1 0 6 12q-10 0-6-12"/>
+<text x="5" y="46" font-size="16" fill="#ffe69d" font-weight="700" >Water</text>
+<text x="91" y="46" font-size="16" fill="#ffe69d" font-weight="700" >0.669</text>
+<text x="187" y="46" font-size="16" fill="#ffe69d" font-weight="700" >Capshot</text>
+<text x="271" y="46" font-size="16" fill="#ffe69d" font-weight="700" >-0.014</text>
+<text x="5" y="71" font-size="16" fill="#f1f6f9" font-weight="700" >0.012</text>
+<text x="76" y="71" font-size="16" fill="#f1f6f9" font-weight="700" >0.045</text>
+<text x="147" y="71" font-size="16" fill="#f1f6f9" font-weight="700" >0.081</text>
+<text x="218" y="71" font-size="16" fill="#f1f6f9" font-weight="700" >0.023</text>
+<text x="289" y="71" font-size="16" fill="#f1f6f9" font-weight="700" >0.052</text>
+<text x="5" y="96" font-size="16" fill="#ffe69d" font-weight="700" >Last Limb</text>
+<text x="91" y="96" font-size="16" fill="#ffe69d" font-weight="700" >4:02.272</text>
+<text x="187" y="96" font-size="16" fill="#ffe69d" font-weight="700" >Shrine</text>
+<text x="252" y="96" font-size="16" fill="#ffe69d" font-weight="700" >10.473</text>
+</g>
+<rect x="436" y="127" width="670" height="117" rx="10" fill="#111b2b" stroke="#2a4158"/>
+<text x="452" y="165" fill="#97aec4" font-size="14" font-weight="400" text-anchor="start">End-of-night summary</text>
+<rect x="452" y="186" width="194" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="462" y="211" fill="#f1f6f9" font-size="14" font-weight="400" text-anchor="start">On</text>
+<rect x="597" y="196" width="38" height="20" rx="10" fill="#74e6de" stroke="none"/>
+<rect x="618" y="199" width="14" height="14" rx="7" fill="#090e19" stroke="none"/>
+<text x="674" y="165" fill="#97aec4" font-size="14" font-weight="400" text-anchor="start">Minimize to tray</text>
+<rect x="674" y="186" width="194" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="684" y="211" fill="#f1f6f9" font-size="14" font-weight="400" text-anchor="start">Off</text>
+<rect x="819" y="196" width="38" height="20" rx="10" fill="#2a4158" stroke="none"/>
+<rect x="822" y="199" width="14" height="14" rx="7" fill="#f1f6f9" stroke="none"/>
+<text x="896" y="165" fill="#97aec4" font-size="14" font-weight="400" text-anchor="start">Connection history</text>
+<rect x="896" y="186" width="194" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="906" y="211" fill="#f1f6f9" font-size="14" font-weight="400" text-anchor="start">Off</text>
+<rect x="1041" y="196" width="38" height="20" rx="10" fill="#2a4158" stroke="none"/>
+<rect x="1044" y="199" width="14" height="14" rx="7" fill="#f1f6f9" stroke="none"/>
+<rect x="436" y="254" width="670" height="166" rx="10" fill="#111b2b" stroke="#2a4158"/>
+<text x="452" y="280" fill="#f1f6f9" font-size="17" font-weight="400" text-anchor="start">Run backups · Solo and host</text>
+<text x="452" y="299" fill="#97aec4" font-size="14" font-weight="400" text-anchor="start">One CSV per extraction · Timings and results only.</text>
+<rect x="452" y="306" width="175" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="462" y="331" fill="#f1f6f9" font-size="14" font-weight="400" text-anchor="start">Save runs</text>
+<rect x="578" y="316" width="38" height="20" rx="10" fill="#2a4158" stroke="none"/>
+<rect x="581" y="319" width="14" height="14" rx="7" fill="#f1f6f9" stroke="none"/>
+<rect x="636" y="306" width="170" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="721.0" y="332" fill="#f1f6f9" font-size="16" font-weight="500" text-anchor="middle">Choose folder</text>
+<rect x="815" y="306" width="148" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="889.0" y="332" fill="#f1f6f9" font-size="16" font-weight="500" text-anchor="middle">Open folder</text>
+<rect x="972" y="306" width="120" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="1032.0" y="332" fill="#f1f6f9" font-size="16" font-weight="500" text-anchor="middle">History</text>
+<text x="452" y="400" fill="#97aec4" font-size="14" font-weight="400" text-anchor="start">Connection history is cleared on exit.</text>
+<rect x="436" y="433" width="670" height="160" rx="10" fill="#111b2b" stroke="#2a4158"/>
+<text x="452" y="467" fill="#f1f6f9" font-size="17" font-weight="400" text-anchor="start">Installed · v0.14.0</text>
+<text x="760" y="467" fill="#f1f6f9" font-size="17" font-weight="400" text-anchor="start">GitHub   v0.14.0</text>
+<rect x="452" y="487" width="231" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="567.5" y="513" fill="#f1f6f9" font-size="16" font-weight="500" text-anchor="middle">Up to date</text>
+<rect x="691" y="487" width="203" height="40" rx="7" fill="#1b2b41" stroke="#2a4158"/>
+<text x="701" y="512" fill="#f1f6f9" font-size="14" font-weight="400" text-anchor="start">On startup</text>
+<rect x="845" y="497" width="38" height="20" rx="10" fill="#2a4158" stroke="none"/>
+<rect x="848" y="500" width="14" height="14" rx="7" fill="#f1f6f9" stroke="none"/>
+<text x="452" y="561" fill="#97aec4" font-size="14" font-weight="400" text-anchor="start">Up to date</text></svg>
