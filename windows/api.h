@@ -149,3 +149,16 @@ API(user32,int,PeekMessageA,H,H,D,D,D);
 API(user32,int,GetMonitorInfoW,H,H);
 API(kernel32,int,QueryPerformanceCounter,I*);
 API(kernel32,int,QueryPerformanceFrequency,I*);
+
+API(user32,H,SetCapture,H);
+API(user32,int,ReleaseCapture,void);
+API(gdi32,int,SaveDC,H);
+API(gdi32,int,RestoreDC,H,int);
+API(gdi32,int,IntersectClipRect,H,int,int,int,int);
+API(comdlg32,int,GetSaveFileNameW,H);
+API(comdlg32,D,CommDlgExtendedError,void);
+API(gdiplus,int,GdiplusStartup,U*,H,H);
+API(gdiplus,void,GdiplusShutdown,U);
+API(gdiplus,int,GdipCreateBitmapFromHBITMAP,H,H,H*);
+API(gdiplus,int,GdipSaveImageToFile,H,W*,H,H);
+API(gdiplus,int,GdipDisposeImage,H);

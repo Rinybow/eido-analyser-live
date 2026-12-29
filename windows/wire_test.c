@@ -3,6 +3,14 @@
 #include "net.h"
 #include "version.h"
 int main(void){
+ Run example={0};
+ if(runMedian(&example)!=NONE)return 80;
+ example.boss[0].points[0]=100;
+ example.boss[0].points[1]=100+LIMB_INTERVAL_MS-12;
+ example.boss[0].points[2]=100+2*LIMB_INTERVAL_MS+4;
+ if(runMedian(&example)!=2)return 81;
+ example.boss[1].points[0]=50000;example.boss[1].points[1]=50000+LIMB_INTERVAL_MS;
+ if(runMedian(&example)!=0)return 82;
  reset();
  History a={0},b={0};
  a.count=16;
@@ -39,9 +47,9 @@ int main(void){
  if(lastLimbTime(&sample,0)!=79912||lastLimbTime(&sample,1)!=242272||
     shrineTime(&sample,1)!=10473||shrineTime(&sample,2)!=-14)return 12;
  char tag[32],hash[65];
- if(compareTag("v0.15.0-beta")!=1||compareTag("v0.10.0-beta")!=-1||compareTag(VERSION)!=0||compareTag("v0.5.0")!=-1)return 7;
+ if(compareTag("v0.16.0-beta")!=1||compareTag("v0.10.0-beta")!=-1||compareTag(VERSION)!=0||compareTag("v0.5.0")!=-1)return 7;
  if(compareTag("v1.0.0/..")!=-2||compareTag("v1..0")!=-2)return 8;
- if(releaseInfo("{\"tag_name\":\"v0.15.0-beta\",\"body\":\"EXE-SHA256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}",tag,hash)!=1||strlen(hash)!=64)return 9;
+ if(releaseInfo("{\"tag_name\":\"v0.16.0-beta\",\"body\":\"EXE-SHA256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}",tag,hash)!=1||strlen(hash)!=64)return 9;
  reset();
  // No hunt, no run. Repeat with split lines and duplicate gate notifications.
  for(int i=1;i<=8;i++){

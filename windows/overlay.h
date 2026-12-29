@@ -80,7 +80,7 @@ static void drawOverlay(H target){
    label(dc,x+65,80,hudDigits,0xffffff,fmt(preview?10473:shrineTime(r,j)));
   }
  }else label(dc,5,3,hudSmall,0xffffff,T("En attente de la chasse","Waiting for hunt"));
- GdiFlush();compose(memory);
+ shrineLeft=!showLast;GdiFlush();compose(memory);
  if(waiting){
   D*p=memory;
   for(int y=-5;y<=5;y++)for(int x=-5;x<=5;x++){

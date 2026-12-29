@@ -1,3 +1,11 @@
+static void roundBox(H dc,int x,int y,int w,int h,D fill,D edge){
+ H brush=CreateSolidBrush(fill),pen=CreatePen(0,1,edge);
+ H prevBrush=SelectObject(dc,brush),prevPen=SelectObject(dc,pen);
+ RoundRect(dc,x,y,x+w,y+h,14,14);
+ SelectObject(dc,prevBrush);SelectObject(dc,prevPen);DeleteObject(brush);DeleteObject(pen);
+}
+
+#include "color_panel.h"
 static int privacy;
 static int preferences,badCode;
 static H fieldBrush,sourceBox;
@@ -22,7 +30,7 @@ static char *caption(int id){
  case 28:return autoCheck?T("Au démarrage · Oui","On startup · On"):T("Au démarrage · Non","On startup · Off");
  case 29:return update==INSTALLED?T("Relancer","Restart"):update==READY||update==WRITE_ERROR?T("Installer","Install"):T("Mettre à jour","Update now");
  case 26:if(update==CHECKING)return T("Recherche...","Checking...");if(update==CURRENT)return T("À jour","Up to date");return T("Vérifier les mises à jour","Check for updates");
- case 27:return summary?T("Voir les runs","Show runs"):T("Bilan de nuit","Night summary");
+ case 27:return summary?T("Retour","Back"):T("Bilan de nuit","Night summary");
  case 8:return locked?T("Position verrouillée","Position locked"):placing?T("Valider la position","Save position"):T("Placer sur l'écran","Place on screen");
  case 35:return T("Choisir le dossier","Choose folder");
  case 36:return T("Ouvrir le dossier","Open folder");
@@ -43,6 +51,10 @@ static char *caption(int id){
  case 42:return T("Historique","History");
  case 43:return T("Plus ancien","Older");
  case 44:return T("Plus récent","Newer");
+ case 46:return colorsOpen?T("Général","General"):T("Couleurs","Colors");
+ case 47:return T("Couleur par défaut","Reset color");
+ case 48:return T("Tout réinitialiser","Reset all colors");
+ case 49:return T("Exporter en PNG","Export PNG");
  case 45:return T("Actualiser","Refresh");
  case 18:return browsing?T("Retour","Back"):preferences?T("Terminé","Done"):available()&&!mode&&!hunting?T("Mise à jour","Update"):T("Réglages","Settings");
  case 19:return showClock?T("Activé","On"):T("Désactivé","Off");
@@ -65,8 +77,8 @@ static void controls(void){
  for(int i=1;i<=32;i++)ShowWindow(buttons[i],0);
  int width=windowWidth();
  for(int i=33;i<=34;i++)SetWindowPos(buttons[i],NULL,width-44*(35-i),0,44,35,0x54);
- for(int i=35;i<=45;i++)ShowWindow(buttons[i],0);
- ShowWindow(box,0);ShowWindow(sourceBox,0);
+ for(int i=35;i<=49;i++)ShowWindow(buttons[i],0);
+ ShowWindow(hexBox,0);ShowWindow(box,0);ShowWindow(sourceBox,0);
  if(preferences){
   if(browsing){
    place(18,568,22,126);place(45,408,22,142);EnableWindow(buttons[45],!loading);
@@ -81,7 +93,7 @@ static void controls(void){
    SetWindowPos(sourceBox,NULL,42,183,638,30,0x54);
    place(31,477,501,204);return;
   }
-  place(30,718,22,248);place(18,978,22,126);
+  place(46,318,22,184);place(30,718,22,248);place(18,978,22,126);
   place(6,36,103,182);place(7,228,103,182);
   place(5,36,151,182);place(38,228,151,182);
   place(19,36,199,182);place(13,228,199,182);
@@ -91,6 +103,9 @@ static void controls(void){
   EnableWindow(buttons[38],autoHud);
   EnableWindow(buttons[8],!hunting&&!locked);EnableWindow(buttons[20],!locked);EnableWindow(buttons[13],!placing);
   if(mode)place(16,525,22,180);
+  if(colorsOpen){
+   refreshHex();ShowWindow(hexBox,5);place(47,456,486,212);place(48,680,486,240);return;
+  }
    place(23,452,150,194);place(24,674,150,194);place(25,896,150,194);
    place(37,452,270,175);place(35,636,270,170);place(36,815,270,148);place(42,972,270,120);
    EnableWindow(buttons[42],folder[0]!=0);
@@ -105,6 +120,9 @@ static void controls(void){
  }
  SetWindowTextA(buttons[31],caption(31));
  SetWindowPos(buttons[31],NULL,width-192,2,94,31,0x54);
+ if(!compact&&summary&&hist.count&&!joining){
+  place(49,568,56,180);place(27,758,56,114);return;
+ }
  place(18,l+540,25,126);
  if(joining){
   place(0,l+16,147,455);place(15,l+494,143,156);
@@ -133,13 +151,6 @@ static void sizeWindow(void){
   SetWindowPos(win,NULL,x,y,width,height,4);
  }else SetWindowPos(win,NULL,0,0,width,height,6);
 }
-static void roundBox(H dc,int x,int y,int w,int h,D fill,D edge){
- H brush=CreateSolidBrush(fill),pen=CreatePen(0,1,edge);
- H prevBrush=SelectObject(dc,brush),prevPen=SelectObject(dc,pen);
- RoundRect(dc,x,y,x+w,y+h,14,14);
- SelectObject(dc,prevBrush);SelectObject(dc,prevPen);DeleteObject(brush);DeleteObject(pen);
-}
-
 static void panelText(H dc,int x,int y,char*s){label(dc,x,y,tiny,DIM,s);}
 #include "history_panel.h"
 static void paintPreferences(H dc){
@@ -162,6 +173,7 @@ static void paintPreferences(H dc){
   panelText(dc,42,437,T("Installation manuelle · EXE non signé · SHA-256 vérifié avant remplacement.","Manual install · Unsigned EXE · SHA-256 checked before replacement."));
   panelText(dc,42,460,T("Outil indépendant, non approuvé par Digital Extremes. Utilisation à tes risques.","Unofficial tool. Not endorsed by Digital Extremes. Use at your own risk."));
   label(dc,42,510,mono,GOLD,"Eido Analyser  " VERSION);
+  panelText(dc,42,484,T("Merci à Ban pour les tests bêta.","Thanks to Ban for beta testing."));
   label(dc,296,510,font,WHITE,T("Créé par Rainbow","Created by Rainbow"));return;
  }
  label(dc,26,22,big,WHITE,T("Réglages","Settings"));
@@ -170,6 +182,7 @@ static void paintPreferences(H dc){
  roundBox(dc,22,405,402,152,SURFACE,EDGE);
  panelText(dc,38,413,placing?T("Déplace puis valide","Drag, then save"):T("Aperçu de l'overlay","Overlay preview"));
  drawOverlay(dc);
+ if(colorsOpen){paintColors(dc);return;}
  SetViewportOrgEx(dc,410,36,NULL);
  {
   roundBox(dc,26,91,670,117,SURFACE,EDGE);
@@ -228,7 +241,7 @@ static void sessionPanel(H dc,int l){
  roundBox(dc,l+278,46,filled+6,7,c,c);
  roundBox(dc,l+277+filled,45,9,9,WHITE,c);
  char cycleLabel[80];
- sprintf(cycleLabel,"Cetus  /  %s  ·  %d%%  ·  %s",phase.day?T("Jour","Day"):T("Nuit","Night"),phase.progress/10,phase.observed?"EE.log":T("Estimation","Estimate"));
+ sprintf(cycleLabel,"Cetus  /  %s  ·  %s",phase.day?T("Jour","Day"):T("Nuit","Night"),phase.observed?"EE.log":T("Estimation","Estimate"));
  panelText(dc,l+278,56,cycleLabel);
  roundBox(dc,l,92,666,184,SURFACE,EDGE);
  if(joining){
@@ -262,28 +275,25 @@ static void sessionPanel(H dc,int l){
 
  }
 }
-static void paintSummary(H dc){
- Summary s=summarize(&hist);
- char lineText[100];
- roundBox(dc,24,286,848,306,SURFACE,EDGE);
- label(dc,48,302,big,WHITE,T("Bilan de nuit","Night summary"));
- sprintf(lineText,"%d trio%s  ·  %d Tera",s.full,s.full==1?"":"s",s.teras);
- label(dc,578,310,medium,OK,lineText);
- for(int j=0;j<3;j++){
-  int x=48+274*j;
-  panelText(dc,x,361,name(j));
-  sprintf(lineText,"%d   %s",s.caps[j],s.caps[j]==1?"capture":"captures");
-  label(dc,x,384,medium,WHITE,lineText);
- }
- rect(dc,48,430,796,1,EDGE);
- int only=s.teras&&!s.full;
- panelText(dc,48,451,only?T("Meilleure capture Tera","Best Tera capture"):T("Meilleur trio","Best tricap"));
- panelText(dc,322,451,only?T("Moyenne Tera","Tera average"):T("Moyenne des trios","Tricap average"));
- panelText(dc,596,451,T("Runs incomplètes","Incomplete runs"));
- label(dc,48,475,big,GOLD,fmt(only?s.teraBest:s.best));label(dc,322,475,big,WHITE,fmt(only?s.teraAverage:s.average));
- sprintf(lineText,"%d",s.attempts-s.full-s.teras);label(dc,596,475,big,WHITE,lineText);
- if(s.teras&&s.full){
-  sprintf(lineText,T("Tera seuls · Meilleur %s · Moyenne %s","Tera only · Best %s · Average %s"),fmt(s.teraBest),fmt(s.teraAverage));
-  panelText(dc,48,543,lineText);
- }else panelText(dc,48,543,only?T("Tera seul · Du début de la run à la capture.","Tera only · Run start to capture."):T("Temps des triples captures uniquement.","Times include triple captures only."));
+static void paintBosses(H dc,Run*r,int top){
+ char s[400];
+  label(dc,34,top,tiny,DIM,"EIDOLON");label(dc,178,top,tiny,GOLD,"WATER LIMB");
+  for(int k=0;k<5;k++){sprintf(s,"LIMB %d",k+2);label(dc,271+87*k,top,tiny,DIM,s);}
+  label(dc,735,top,tiny,GOLD,"CAPSHOT");
+  for(int j=0;j<3;j++){
+   Boss*b=r->boss+j;int y=top+23+j*75;
+   rect(dc,24,y,848,68,PANEL);rect(dc,24,y,3,68,b->spawn?(b->result?OK:GOLD):PANEL);
+   label(dc,35,y+9,font,WHITE,name(j));label(dc,35,y+37,tiny,DIM,b->spawn?(r->exit&&!b->result?T("Inachevé","Unfinished"):result(b->result)):"--");
+   label(dc,178,y+8,mono,GOLD,fmt(water(b)));
+   for(int k=1;k<(j?6:4);k++){int x=limb(b,k);label(dc,271+(k-1)*87,y+8,mono,x==NONE?DIM:x<=100?OK:GOLD,fmt(x));}
+   label(dc,735,y+8,mono,WHITE,fmt(cap(b,j,1)));
+   sprintf(s,"%s  %s",T("Dernier limb","Last limb time"),fmt(lastLimbTime(r,j)));label(dc,178,y+37,tiny,DIM,s);
+   if(j&&b->shrine){
+    sprintf(s,"%s  %s     %s",T("Autel","Shrine"),fmt(shrineTime(r,j)),T("Éclats","Shards"));
+    label(dc,386,y+37,tiny,DIM,s);
+    for(int k=0;k<4;k++)if(b->shards[k])label(dc,595+65*k,y+37,tiny,WHITE,fmt(b->shards[k]-(k?b->shards[k-1]:b->shrine)));
+   }
+  }
 }
+#include "run_list.h"
+#include "export.h"

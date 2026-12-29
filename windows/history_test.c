@@ -17,8 +17,8 @@ int main(void){
  RunGroup g={0};groupRun(&g,NONE);groupRun(&g,123);groupRun(&g,321);
  if(g.count!=3||g.timed!=2||g.average!=222||g.best!=123)return 7;
  char tag[32],hash[65];
- if(releaseInfo("{\"tag_name\":\"v0.15.0\",\"tag_name\":\"v0.15.0\"}",tag,hash)!=-2)return 8;
- if(releaseInfo("{\"tag_name\":\"v0.15.0\",\"body\":\"EXE-SHA256=deadbeef\"}",tag,hash)!=1||*hash)return 9;
- if(releaseInfo("{\"tag_name\":\"v0.15.0\",\"body\":\"EXE-SHA256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0\"}",tag,hash)!=-2)return 10;
+ if(releaseInfo("{\"tag_name\":\"v0.16.0\",\"tag_name\":\"v0.16.0\"}",tag,hash)!=-2)return 8;
+ if(releaseInfo("{\"tag_name\":\"v0.16.0\",\"body\":\"EXE-SHA256=deadbeef\"}",tag,hash)!=1||*hash)return 9;
+ if(releaseInfo("{\"tag_name\":\"v0.16.0\",\"body\":\"EXE-SHA256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0\"}",tag,hash)!=-2)return 10;
  return 0;
 }

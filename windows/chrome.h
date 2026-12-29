@@ -1,6 +1,6 @@
 // Only subclass our own buttons. No global pointer or keyboard hooks.
-static H originals[46];
-static int hot,amount[46],slide[46];
+static H originals[50];
+static int hot,amount[50],slide[50];
 static int toggleValue(int i){
  switch(i){
  case 5:return autoHud;
@@ -31,11 +31,11 @@ static char *toggleLabel(int id){
  }
 }
 static void syncSwitches(void){
- for(int i=1;i<=45;i++)slide[i]=toggleValue(i)>0?12:0;
+ for(int i=1;i<=49;i++)slide[i]=toggleValue(i)>0?12:0;
 }
 static I hoverProc(H w,D msg,U wp,I lp){
- int i=1;while(i<=45&&buttons[i]!=w)i++;
- if(i>45||!originals[i])return DefWindowProcA(w,msg,wp,lp);
+ int i=1;while(i<=49&&buttons[i]!=w)i++;
+ if(i>49||!originals[i])return DefWindowProcA(w,msg,wp,lp);
  if(msg==512&&hot!=i){
   struct {D size,flags;H child;D time;} track={sizeof track,2,w,0};
   if(TrackMouseEvent(&track)){hot=i;SetTimer(win,2,20,NULL);}
@@ -44,7 +44,7 @@ static I hoverProc(H w,D msg,U wp,I lp){
 }
 static void animate(void){
  int moving=0;
- for(int i=1;i<=45;i++){
+ for(int i=1;i<=49;i++){
   int goal=i==hot?6:0;
   int target=toggleValue(i)>0?12:0;
   if(slide[i]!=target){

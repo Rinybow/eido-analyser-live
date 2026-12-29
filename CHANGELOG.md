@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15
+
+- Choose overlay colors in Settings with RGB sliders or hex codes. Preview changes instantly and keep them between sessions.
+- Expand runs in the night summary to compare individual Eidolon timings. Scroll through the night without switching pages.
+- Export all runs in the current night summary as one PNG, including collapsed runs. No player names or session codes.
+- Kept the Cetus countdown and progress bar, removed the percentage.
+- Thanks to Ban for beta testing.
+
 ## 0.14.1
 
 - Fixed white blocks obscuring switch labels in Settings.

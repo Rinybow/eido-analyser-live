@@ -27,5 +27,11 @@ int main(void){
   if(dest[0]!=pixels[0]||dest[w*h-1]!=pixels[HW*HH-1]||dest[w*h]!=123)return 5;
   if(!k&&memcmp(dest,pixels,sizeof pixels))return 6;
  }
+ D tint=0;
+ if(!readHex("#00bAfE",&tint)||tint!=0xfeba00||readHex("FF00XX",&tint)||readHex("#123",&tint)||readHex("abcdef0",&tint))return 7;
+ if(tintIndex(205,34)!=CAPSHOT||tintIndex(6,82)!=LAST||tintIndex(20,60)!=SPLIT)return 8;
+ shrineLeft=1;if(tintIndex(6,82)!=SHRINE)return 9;
+ tints[WATER]=tint;memset(pixels,0,sizeof pixels);pixels[bottom]=0xffffff;
+ compose(pixels);if(pixels[bottom]!=0xff00bafe)return 10;
  return 0;
 }

@@ -43,3 +43,17 @@ static int retry(int *delay,int state,int hostingMode){
  if(wait<8000)*delay*=2;
  return wait;
 }
+
+// Exclude water, which measures spawn to first break, not a limb interval.
+static int runMedian(Run*r){
+ int values[13],count=0;
+ for(int j=0;j<3;j++)for(int k=1;k<(j?6:4);k++){
+  int value=limb(&r->boss[j],k);
+  if(value==NONE)continue;
+  int i=count++;
+  while(i&&values[i-1]>value){values[i]=values[i-1];i--;}
+  values[i]=value;
+ }
+ if(!count)return NONE;
+ return (int)(((long long)values[(count-1)/2]+values[count/2])/2);
+}

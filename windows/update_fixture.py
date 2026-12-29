@@ -9,13 +9,13 @@ with tempfile.TemporaryDirectory() as work:
     data=Path('downloads/EidoAnalyser.exe').read_bytes()
     h=hashlib.sha256(data).hexdigest()
     version=src/'version.h'
-    version.write_text(version.read_text().replace('#define VERSION "v0.14.1"', '#define VERSION "v0.12.0"'))
+    version.write_text(version.read_text().replace('#define VERSION "v0.15.0"', '#define VERSION "v0.12.0"'))
     desktop=src/'desktop.h'
     s=desktop.read_text()
     fixture='''static D getRemote(W*server,W*url,void*dest,D cap){
  static const unsigned char bytes[]={'''+','.join(map(str,data))+'''};
  if(dest==imageData){memcpy(dest,bytes,sizeof bytes);return sizeof bytes;}
- return sprintf(dest,"[{\\"tag_name\\":\\"v0.14.1\\",\\"body\\":\\"EXE-SHA256='''+h+'''\\"}]");
+ return sprintf(dest,"[{\\"tag_name\\":\\"v0.15.0\\",\\"body\\":\\"EXE-SHA256='''+h+'''\\"}]");
 }
 '''
     desktop.write_text(s[:s.index('static D getRemote')]+fixture+s[s.index('static int windowsImage'):])
@@ -29,6 +29,9 @@ with tempfile.TemporaryDirectory() as work:
     main.write_text(main.read_text().replace('peerUI=peerMs;dirty=1;', 'peerUI=peerMs;if(peerUI)SetWindowTextA(buttons[1],"Round trip received");dirty=1;'))
     subprocess.run(['python3',src/'build.py'],check=True)
     shutil.copy(Path(work)/'Eido Analyser.exe','LocalRelayTest.exe')
+    # Exercise the PNG encoder without a modal Windows file picker.
+    export=src/'export.h'
+    export.write_text(export.read_text().replace('if(GetSaveFileNameW(&dialog))','if(dialog.size&&expanded==0&&runScroll>0)'))
     # Render the real owner-draw handler on an opaque DC, as Windows does by default.
     with (src/"api.h").open("a") as api: print("API(gdi32,D,GetPixel,H,int,int);",file=api)
     main.write_text(Path('windows/main.c').read_text().replace('static void paint(H w,H dc){','''

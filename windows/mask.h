@@ -1,3 +1,4 @@
+#include "palette.h"
 // Grayscale glyph mask -> premultiplied BGRA, transparent outside the text.
 #define HW 364
 #define HH 108
@@ -12,7 +13,7 @@ static void compose(D*p){
   }
   if(!outline)continue;
   unsigned a=v+((255-v)*outline*235)/(255*255);
-  D tint=(y<29|| (y>=53&&y<79))?0xffffffu:0x9de6ffu;
+  D tint=tints[tintIndex(x,y)];
   unsigned red=(tint&255)*v/255,green=((tint>>8)&255)*v/255,blue=((tint>>16)&255)*v/255;
   p[i]=(a<<24)|(red<<16)|(green<<8)|blue;
  }

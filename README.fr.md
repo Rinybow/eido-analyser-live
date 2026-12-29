@@ -6,7 +6,7 @@ Suis tes **temps de chasse aux Eidolons** en direct dans Warframe. Un Teralyst, 
 
 > **Eido Analyser lit le fichier `EE.log` de Warframe en lecture seule pour calculer et afficher tes temps.** Il n’écrit jamais dans ce journal, ne modifie aucun fichier du jeu, n’accède pas à sa mémoire et n’effectue aucune action à ta place.
 
-**[Télécharger la v0.14.1 pour Windows x64](https://github.com/Rinybow/eido-analyser-live/releases/download/v0.14.1/Eido-Analyser-0.14.1-Windows-x64.zip)** · [Nouveautés](CHANGELOG.md) · [Confidentialité et sécurité](#confidentialité-et-sécurité)
+**[Télécharger la v0.15.0 pour Windows x64](downloads/Eido-Analyser-0.15-Windows-x64.zip?raw=1)** · [Nouveautés](CHANGELOG.md) · [Confidentialité et sécurité](#confidentialité-et-sécurité)
 
 ![Accueil en solo avec progression de la nuit à Cetus et overlay du Gantulyst montrant Water, les membres, Capshot, Last Limb et Shrine](docs/preview.svg)
 
@@ -139,6 +139,6 @@ En cas de coupure, le délai entre les tentatives augmente de 0,5 à 8 secondes.
 
 ---
 
-**Créé par Rainbow** · [GitHub](https://github.com/Rinybow/eido-analyser-live)
+**Créé par Rainbow** · Merci à Ban pour les tests bêta · [GitHub](https://github.com/Rinybow/eido-analyser-live)
 
 *Eido Analyser est un projet communautaire indépendant, sans affiliation à Digital Extremes (DE), le studio qui développe Warframe. DE ne cautionne pas officiellement cet outil. Aucun outil tiers ne peut garantir l’absence de sanctions.*
