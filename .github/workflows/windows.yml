@@ -197,12 +197,12 @@ jobs:
               Start-Sleep -Milliseconds 500
               if ([UI]::Text($w,1) -ne 'Switch labels verified') { throw 'Switch text rendering failed' }
               Write-Host 'Switch pixels, startup notification and GitHub shortcut verified'
-              [UI]::SendMessage([UI]::GetDlgItem($w,18),245,0,0) | Out-Null
               [UI]::SendMessage([UI]::GetDlgItem($w,46),245,0,0) | Out-Null
               [UI]::SendMessage($w,513,1,(320*65536+680)) | Out-Null
               [UI]::SendMessage($w,514,0,(320*65536+680)) | Out-Null
               if ([UI]::Text($w,52) -ne '#00E69D') { throw 'RGB preview failed' }
               [UI]::SendMessage([UI]::GetDlgItem($w,46),245,0,0) | Out-Null
+              [UI]::SendMessage([UI]::GetDlgItem($w,18),245,0,0) | Out-Null
               $sizes = @(436,509,291,364)
               $index = 0
               $standby = $true
