@@ -199,9 +199,9 @@ jobs:
               if ([UI]::Text($w,1) -ne 'Switch labels verified') { throw 'Switch text rendering failed' }
               Write-Host 'Switch pixels, startup notification and GitHub shortcut verified'
               [UI]::SendMessage([UI]::GetDlgItem($w,46),245,0,0) | Out-Null
-              [UI]::SendMessage($w,513,1,(320*65536+680)) | Out-Null
-              [UI]::SendMessage($w,514,0,(320*65536+680)) | Out-Null
-              if ([UI]::Text($w,52) -ne '#00E69D') { throw 'RGB preview failed' }
+              [UI]::SendMessage($w,513,1,(368*65536+644)) | Out-Null
+              [UI]::SendMessage($w,514,0,(368*65536+644)) | Out-Null
+              if ([UI]::Text($w,52) -ne '#00FF00') { throw 'Palette preview failed' }
               [UI]::SendMessage([UI]::GetDlgItem($w,46),245,0,0) | Out-Null
               [UI]::SendMessage([UI]::GetDlgItem($w,18),245,0,0) | Out-Null
               $sizes = @(436,509,291,364)
@@ -300,8 +300,8 @@ jobs:
               if (!$newWindow -or [UI]::Text($newWindow,18) -ne 'Settings') { throw 'New executable did not start' }
               if ([UI]::IsWindowEnabled([UI]::FindWindow('EidoLive','Eido Overlay'))) { throw 'Lock lost after restart' }
               foreach ($id in 18,46) { [UI]::SendMessage([UI]::GetDlgItem($newWindow,$id),245,0,0) | Out-Null }
-              if ([UI]::Text($newWindow,52) -ne '#00E69D') { throw 'Lost overlay colors' }
-              Write-Host 'RGB preference survived restart'
+              if ([UI]::Text($newWindow,52) -ne '#00FF00') { throw 'Lost overlay colors' }
+              Write-Host 'Palette preference survived restart'
               [UI]::SendMessage($newWindow,16,0,0) | Out-Null
             } finally { if (!$test.HasExited) { $test.CloseMainWindow() | Out-Null } }
           }

@@ -22,3 +22,20 @@ static int readHex(char*s,D*out){
  if(s[6])return 0;
  *out=value;return 1;
 }
+
+// Six hue sectors, with a white-to-hue-to-black ramp and a neutral strip.
+enum { FIELD_W=564, FIELD_H=137, FIELD_X=456, FIELD_Y=264, GRAY_X=1032, GRAY_W=44 };
+static D spectrum(int x,int y,int gray){
+ int mid=FIELD_H/2;
+ if(gray)return (D)(255*(FIELD_H-1-y)/(FIELD_H-1))*0x010101;
+ int sector=x/(FIELD_W/6),ramp=x%(FIELD_W/6)*255/(FIELD_W/6);
+ int up=sector%2?255-ramp:ramp;
+ int rgb[]={255,up,0,  up,255,0,  0,255,up,  0,up,255,  up,0,255,  255,0,up};
+ D color=0;
+ for(int k=0;k<3;k++){
+  int channel=rgb[3*sector+k];
+  int shade=y<=mid?255-(255-channel)*y/mid:channel*(2*mid-y)/mid;
+  color|=(D)shade<<(8*k);
+ }
+ return color;
+}

@@ -35,5 +35,7 @@ int main(void){
  compose(pixels);if(pixels[bottom]!=0xff00bafe)return 10;
  killBadge=1;memset(pixels,0,sizeof pixels);pixels[HW*14+155]=0xffffff;
  compose(pixels);if(pixels[HW*14+155]!=0xffff7952)return 11;
+ if(spectrum(0,68,0)!=255||spectrum(188,68,0)!=0xff00||spectrum(376,68,0)!=0xff0000)return 12;
+ if(spectrum(94,0,0)!=0xffffff||spectrum(282,136,0)!=0||spectrum(0,68,1)!=0x7f7f7f)return 13;
  return 0;
 }

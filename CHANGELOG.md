@@ -2,6 +2,7 @@
 
 ## 0.15.2
 
+- Pick overlay colors directly from a spectrum or grayscale strip. Live preview, hex input and saved preferences are preserved.
 - Click the orange update notice to open Settings. Choose **Update now** once to download, verify and restart automatically.
 - Track downloaded bytes and percentage when the total size is available.
 - After startup, the updater removes its own temporary backup where Windows allows it. Existing backups stay untouched.

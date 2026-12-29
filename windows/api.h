@@ -174,3 +174,4 @@ API(kernel32,W*,GetCommandLineW,void);
 API(kernel32,int,lstrcmpW,W*,W*);
 API(kernel32,D,GetProcessId,H);
 API(kernel32,int,SetHandleInformation,H,D,D);
+API(gdi32,int,SetDIBitsToDevice,H,int,int,D,D,int,int,D,D,H,H,D);
