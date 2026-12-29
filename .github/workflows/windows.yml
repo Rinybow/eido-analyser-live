@@ -332,3 +332,26 @@ jobs:
               Write-Host 'Repository ID live download, SHA-256, replacement and backup verified'
             } finally { if (!$old.HasExited -and $w) { [UI]::SendMessage($w,16,0,0) | Out-Null } }
           }
+  publish-015:
+    needs: smoke
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Rinybow/eido-analyser-live' && github.event.before == '2978e70bedde166c3e4d7591c29261981fb1e2a790e51ac2e0136609398fe264'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Publish verified Windows archive and English notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git clone --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY.git" .
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 release_notes.py > notes.md
+          cd downloads
+          zip=Eido-Analyser-0.15-Windows-x64.zip
+          echo "fba94ba79533569945929c6d1ad6b3a553ffa953931bb99c85cb92f0e01c3c40  $zip" | sha256sum -c -
+          echo "748b9d1955782aeb6ef6b33a2e2c659839900cd2f0307a2c8b96b6996efeb2a8  EidoAnalyser.exe" | sha256sum -c -
+          jq -r '.body' version.json >> ../notes.md
+          gh release create v0.15.0 "$zip" "$zip.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Eido Analyser v0.15.0 — Stable" --notes-file ../notes.md
+          gh release view --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets,url | tee /tmp/latest.json
+          jq -e '.tagName=="v0.15.0" and (.isDraft|not) and (.isPrerelease|not) and (.assets|length)==2' /tmp/latest.json
