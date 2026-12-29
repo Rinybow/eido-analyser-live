@@ -141,15 +141,37 @@ static void checkNow(int download){
 static W installedPath[1024],backupPath[1056];
 static int restartFailed;
 static D originalId[13];
-// Only unlink the file moved by this update. Leave collisions and older backups alone.
-static void retireBackup(void){
+typedef struct {
+ D size;W *reserved,*desktop,*title;D values[8];unsigned short show,len;
+ H bytes,stdinHandle,stdoutHandle,stderrHandle;
+} Startup;
+static H oldProcess,oldBinary;
+static int cleanupTries;
+// Transfer the exact backup handle, never accept a path to delete.
+static H backupHandle(void){
  H file=CreateFileW(backupPath,0x10080,7,NULL,3,0x00200000,NULL);
- if(file==(H)-1)return;
- D id[13],flags=3; // FileDispositionInfoEx: DELETE | POSIX_SEMANTICS
+ if(file==(H)-1)return NULL;
+ D id[13];
  if(GetFileInformationByHandle(file,id)&&!(id[0]&0x410)&&id[10]==1&&
-    id[7]==originalId[7]&&id[11]==originalId[11]&&id[12]==originalId[12])
-  SetFileInformationByHandle(file,21,&flags,sizeof flags);
- CloseHandle(file);
+    id[7]==originalId[7]&&id[11]==originalId[11]&&id[12]==originalId[12]&&
+    SetHandleInformation(file,1,1))return file;
+ CloseHandle(file);return NULL;
+}
+static void receiveBackup(void){
+ if(lstrcmpW(GetCommandLineW(),L("EidoAnalyser --finish-update")))return;
+ Startup start={0};GetStartupInfoW(&start);
+ if(!(start.values[7]&0x100)||!GetProcessId(start.stdoutHandle)||GetFileType(start.stdinHandle)!=1)return;
+ oldProcess=start.stdoutHandle;oldBinary=start.stdinHandle;
+ SetHandleInformation(oldProcess,1,0);SetHandleInformation(oldBinary,1,0);
+}
+static void retireBackup(void){
+ if(!oldProcess)return;
+ D remove=1;
+ if(WaitForSingleObject(oldProcess,0)==0&&SetFileInformationByHandle(oldBinary,4,&remove,sizeof remove)){
+  CloseHandle(oldBinary);CloseHandle(oldProcess);oldProcess=oldBinary=NULL;
+ }else if(++cleanupTries>=60){
+  CloseHandle(oldBinary);CloseHandle(oldProcess);oldProcess=oldBinary=NULL;
+ }
 }
 static H checkedFile(W*pathName){
  static unsigned char buf[16384];
@@ -170,19 +192,28 @@ static void restartInstalled(void){
  H f=verified()?checkedFile(installedPath):NULL;
  restartFailed=1;
  if(!f)return;
- struct {D size; W*reserved,*desktop,*title;D values[8];unsigned short show,len;H bytes,stdinHandle,stdoutHandle,stderrHandle;} start={0};
+ Startup start={0};
+ W command[]=L"EidoAnalyser --finish-update";
+ H self=GetCurrentProcess(),parent=NULL,file=backupHandle();
+ int transfer=file&&DuplicateHandle(self,self,self,&parent,0x101000,1,0);
+ if(transfer){
+  start.values[7]=0x100; // STARTF_USESTDHANDLES, GUI process has no console.
+  start.stdinHandle=file;start.stdoutHandle=parent;
+ }
  struct {H process,thread;D pid,tid;} process={0};
  _Static_assert(sizeof start==104,"STARTUPINFOW layout");
  start.size=sizeof start;
- int launched=CreateProcessW(installedPath,NULL,NULL,NULL,0,0,NULL,NULL,&start,&process);
+ int launched=CreateProcessW(installedPath,transfer?command:NULL,NULL,NULL,transfer,0,NULL,NULL,&start,&process);
+ if(file)CloseHandle(file);
+ if(parent)CloseHandle(parent);
  CloseHandle(f);
  if(launched){
   CloseHandle(process.thread);
-  D idle=WaitForInputIdle(process.process,10000);
+  WaitForInputIdle(process.process,10000);
   int alive=WaitForSingleObject(process.process,0)==258;
   CloseHandle(process.process);
   if(!alive)return;
-  if(!idle)retireBackup();
+
   if(hidden)tray(2);
   ExitProcess(0);
  }

@@ -290,6 +290,7 @@ jobs:
                 Start-Sleep -Milliseconds 600
               }
               if (!$test.WaitForExit(16000)) { throw 'No automatic restart' }
+              for ($n=0;$n -lt 80 -and (Test-Path '.\UpdateFixture.exe.1.v0.12.0.bak');$n++) { Start-Sleep -Milliseconds 100 }
               if (Test-Path '.\UpdateFixture.exe.1.v0.12.0.bak') { throw 'Backup cleanup failed' }
               Write-Host 'Orange notice, automatic restart and cleanup verified'
               if ((Get-FileHash '.\UpdateFixture.exe').Hash -ne (Get-FileHash '.\downloads\Eido Analyser.exe').Hash) { throw 'Replacement mismatch' }

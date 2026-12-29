@@ -471,7 +471,7 @@ static I proc(H w,D msg,U wp,I lp){
   else if(wp==3){
    if(!shown||!reveal||GetTickCount64()-reveal>=140){reveal=0;KillTimer(win,3);}
    if(shown)renderHud();
-  }else if(wp==1)tick();
+  }else if(wp==1){retireBackup();tick();}
   return 0;
  }
  if(w==win&&msg==273&&wp>0&&wp<=49&&lp&&(H)lp==buttons[wp]){action((int)wp);return 0;}
@@ -492,7 +492,7 @@ __attribute__((noreturn,no_stack_protector)) void __stack_chk_fail(void){
 static __attribute__((noinline)) void runApp(void){
  char probe[33];
  if(!viewerCode("00000000000000000000000000000000",probe)||strcmp(probe,"977ab04ba641947e2831ba552048b4bf"))ExitProcess(3);
- SetProcessDPIAware();inst=GetModuleHandleA(NULL);
+ receiveBackup();SetProcessDPIAware();inst=GetModuleHandleA(NULL);
  appIcon=LoadIconA(inst,(H)1);taskbar=RegisterWindowMessageA("TaskbarCreated");
  struct {D style;I(*proc)(H,D,U,I);int a,b;H inst,icon,cursor,brush;char*menu,*name;}wc={0,proc,0,0,inst,appIcon,LoadCursorA(NULL,(H)32512),NULL,NULL,"EidoLive"};
  if(!RegisterClassA(&wc))ExitProcess(1);
