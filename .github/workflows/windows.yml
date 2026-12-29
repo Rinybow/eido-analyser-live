@@ -13,9 +13,11 @@ jobs:
           git checkout --detach "$GITHUB_SHA"
       - name: Verify published download via the repository ID
         if: github.repository_id == '1504973666'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           for name in version.json EidoAnalyser.exe; do
-            curl -fsS --retry 2 -H 'Accept: application/vnd.github.raw+json' "https://api.github.com/repositories/$GITHUB_REPOSITORY_ID/contents/downloads/$name?ref=main" -o "/tmp/$name"
+            curl -fsS --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw+json' "https://api.github.com/repositories/$GITHUB_REPOSITORY_ID/contents/downloads/$name?ref=main" -o "/tmp/$name"
           done
           echo "$(sha256sum /tmp/EidoAnalyser.exe | cut -d' ' -f1)" | grep -Fx "$(sed -n 's/.*EXE-SHA256=\([0-9a-f]*\).*/\1/p' /tmp/version.json)"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -332,7 +334,7 @@ jobs:
           }
   publish-0152:
     needs: smoke
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Rinybow/eido-analyser-live' && github.event.before == '56252d58a29bb134c1d9c309b0c5f9232326392d429cd529db793170203ae7d4'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Rinybow/eido-analyser-live' && github.event.before == 'bdcdb828f35739b5e570516fb9345eec63f2da8ab53c583971edc8449caf0c13'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
