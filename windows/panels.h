@@ -269,7 +269,9 @@ static void sessionPanel(H dc,int l){
  if(phase.day&&notice&&compact&&!joining){
   label(dc,l,298,font,notice==1?OK:GOLD,notice==1?T("Connexion rétablie","Connection restored"):T("Connexion perdue · Nouvelle tentative...","Disconnected · Retrying..."));
  }else if(compact){
-  label(dc,l,298,font,WHITE,mode==2?T("Client   /   Relais","Client   /   Relay"):T("Lecture seule   /   EE.log","Read-only   /   EE.log"));
+  if(mode)label(dc,l,298,font,syncUI==1?OK:syncUI==3?0x5279ff:GOLD,
+    syncUI==1?T("Relais synchronisé","Relay synced"):syncUI==3?T("Hôte hors ligne","Host offline"):T("Synchronisation...","Syncing..."));
+  else label(dc,l,298,font,WHITE,T("Lecture seule   /   EE.log","Read-only   /   EE.log"));
   panelText(dc,l,325,mode==2?T("Client : aucun fichier de jeu ouvert.","Client mode opens no game files."):
    T("Seul EE.log est lu pour les temps. Aucune modification du jeu.","Only EE.log is read for timings. No game files are modified."));
 
@@ -282,8 +284,8 @@ static void paintBosses(H dc,Run*r,int top){
   label(dc,735,top,tiny,GOLD,"CAPSHOT");
   for(int j=0;j<3;j++){
    Boss*b=r->boss+j;int y=top+23+j*75;
-   rect(dc,24,y,848,68,PANEL);rect(dc,24,y,3,68,b->spawn?(b->result?OK:GOLD):PANEL);
-   label(dc,35,y+9,font,WHITE,name(j));label(dc,35,y+37,tiny,DIM,b->spawn?(r->exit&&!b->result?T("Inachevé","Unfinished"):result(b->result)):"--");
+   rect(dc,24,y,848,68,PANEL);rect(dc,24,y,3,68,b->spawn?(b->result==2?0x5279ff:b->result?OK:GOLD):PANEL);
+   label(dc,35,y+9,font,WHITE,name(j));label(dc,35,y+37,tiny,b->result==2?0x5279ff:DIM,b->spawn?(r->exit&&!b->result?T("Inachevé","Unfinished"):result(b->result)):"--");
    label(dc,178,y+8,mono,GOLD,fmt(water(b)));
    for(int k=1;k<(j?6:4);k++){int x=limb(b,k);label(dc,271+(k-1)*87,y+8,mono,x==NONE?DIM:x<=100?OK:GOLD,fmt(x));}
    label(dc,735,y+8,mono,WHITE,fmt(cap(b,j,1)));

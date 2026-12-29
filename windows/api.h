@@ -150,6 +150,8 @@ API(user32,int,GetMonitorInfoW,H,H);
 API(kernel32,int,QueryPerformanceCounter,I*);
 API(kernel32,int,QueryPerformanceFrequency,I*);
 
+API(kernel32,void,GetLocalTime,W*);
+API(gdi32,int,Polygon,H,int*,int);
 API(user32,H,SetCapture,H);
 API(user32,int,ReleaseCapture,void);
 API(gdi32,int,SaveDC,H);

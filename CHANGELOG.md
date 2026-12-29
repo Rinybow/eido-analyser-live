@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.1
+
+- A red **KILL** appears next to the run number when an Eidolon dies. Captures stay silent.
+- Shared hunts show a small sync dot. Green means a recent relay reply, amber means connecting or delayed, red means the host is offline. No extra polling.
+- A gold star marks the fastest completed tricap, or the fastest Teralyst-only run if there are no completed tricaps. Ties go to the first run.
+- Night PNGs include the local export date and time, capture and kill totals, and the best run. All runs stay expanded.
+- The orange update notice now appears whenever a newer version is detected. Installation still requires confirmation.
+
 ## 0.15
 
 - Choose overlay colors in Settings with RGB sliders or hex codes. Preview changes instantly and keep them between sessions.

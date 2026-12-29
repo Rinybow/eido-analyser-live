@@ -19,13 +19,24 @@ static int savePng(H bitmap,W*file){
  GdiplusShutdown(token);return ok;
 }
 static H nightBitmap(void){
- int height=LIST_TOP+16+(hist.count-firstRun(&hist))*(ROW_HEIGHT+DETAIL_HEIGHT);
+ enum { BANNER=72 };
+ int height=BANNER+LIST_TOP+16+(hist.count-firstRun(&hist))*(ROW_HEIGHT+DETAIL_HEIGHT);
  H screen=GetDC(win);if(!screen)return NULL;
  H dc=CreateCompatibleDC(screen),bmp=CreateCompatibleBitmap(screen,896,height);
  ReleaseDC(win,screen);
  H old=dc&&bmp?SelectObject(dc,bmp):NULL;
  if(old){
   SetBkMode(dc,1);rect(dc,0,0,896,height,BASE);
+  W stamp[8];GetLocalTime(stamp);
+  char caption[100];
+  sprintf(caption,"%s  %04d-%02d-%02d   %02d:%02d",T("Exporté le","Exported"),stamp[0],stamp[1],stamp[3],stamp[4],stamp[5]);
+  rect(dc,0,0,896,BANNER,SURFACE);rect(dc,0,BANNER-2,896,2,OK);
+  label(dc,24,20,medium,WHITE,"Eido Analyser");
+  if(summarize(&hist).winner>=0){
+   goldStar(dc,342,34);label(dc,364,24,font,GOLD,T("Meilleure run","Best run"));
+  }
+  label(dc,631,24,font,DIM,caption);
+  SetViewportOrgEx(dc,0,BANNER,NULL);
   paintSummary(dc,1);GdiFlush();SelectObject(dc,old);
  }else if(bmp){DeleteObject(bmp);bmp=NULL;}
  if(dc)DeleteDC(dc);

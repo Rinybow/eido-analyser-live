@@ -3,6 +3,13 @@
 #define SERVER L("eido-analyser.onrender.com")
 #define MAXWIRE 30000
 static H lock,wake,notificationWindow;
+// Successful replies include unchanged snapshots. No extra network requests.
+static U lastReply;
+static int syncState(int session,int response,U age){
+ if(!session)return 0;
+ if(response==2)return 3;
+ return response==1&&age<8000?1:2;
+}
 static int mode,generation,revision,status,latency;
 static char code[33],secret[33],out[MAXWIRE],in[MAXWIRE],body[MAXWIRE+100];
 static History outbound,received,copyNet;
@@ -202,6 +209,7 @@ static D worker(H unused){
    }
    if(state!=1||endTime>=validUntil)peerMs=0;
    if(state!=1)sent=0;
+   if(state==1)lastReply=endTime;
    status=state;latency=ms>(int)heldMs?ms-(int)heldMs:0;connections=state==1?(int)replyCount:0;
    if(changed){seq=next;memcpy(&received,&copyNet,sizeof received);seen++;}
   }

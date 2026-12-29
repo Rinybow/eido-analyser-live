@@ -8,24 +8,25 @@ static int firstRun(History*h){
  while(i>0&&h->runs[i-1].enc<=h->runs[i].enc&&h->runs[last].enc-h->runs[i-1].enc<CETUS_NIGHT_MS)i--;
  return i<0?0:i;
 }
-typedef struct {int attempts,full,teras,teraBest,teraAverage,caps[3],average,best;} Summary;
+typedef struct {int winner,kills,attempts,full,teras,teraBest,teraAverage,caps[3],average,best;} Summary;
 static Summary summarize(History*h){
- Summary s={.best=NONE,.average=NONE,.teraBest=NONE,.teraAverage=NONE};
+ Summary s={.winner=-1,.best=NONE,.average=NONE,.teraBest=NONE,.teraAverage=NONE};
  int timedTeras=0;
  long long sum=0,teraSum=0;
  for(int i=firstRun(h);i<h->count;i++){
   Run*r=h->runs+i;
   s.attempts++;
+  for(int j=0;j<3;j++)s.kills+=r->boss[j].result==2;
   for(int j=0;j<3;j++)s.caps[j]+=r->boss[j].result==1;
   if(teraOnly(r)){
    int t=teraTime(r);
    s.teras++;
-   if(t!=NONE){timedTeras++;teraSum+=t;if(s.teraBest==NONE||t<s.teraBest)s.teraBest=t;}
+   if(t!=NONE){timedTeras++;teraSum+=t;if(s.teraBest==NONE||t<s.teraBest){s.teraBest=t;if(!s.full)s.winner=i;}}
    continue;
   }
   int t=realtime(r);
   if(!complete(r)||t<=0)continue;
-  if(s.best==NONE||t<s.best)s.best=t;
+  if(s.best==NONE||t<s.best){s.best=t;s.winner=i;}
   sum+=t;s.full++;
  }
  if(timedTeras)s.teraAverage=(int)((teraSum+timedTeras/2)/timedTeras);

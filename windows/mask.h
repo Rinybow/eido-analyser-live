@@ -3,6 +3,7 @@
 #define HW 364
 #define HH 108
 static unsigned char mask[HW*HH];
+static int killBadge;
 static void compose(D*p){
  for(int i=0;i<HW*HH;i++)mask[i]=(unsigned char)(p[i]&255);
  memset(p,0,HW*HH*4);
@@ -13,7 +14,8 @@ static void compose(D*p){
   }
   if(!outline)continue;
   unsigned a=v+((255-v)*outline*235)/(255*255);
-  D tint=tints[tintIndex(x,y)];
+  int group=tintIndex(x,y);
+  D tint=killBadge&&group==RUN_NO?0x5279ff:tints[group];
   unsigned red=(tint&255)*v/255,green=((tint>>8)&255)*v/255,blue=((tint>>16)&255)*v/255;
   p[i]=(a<<24)|(red<<16)|(green<<8)|blue;
  }

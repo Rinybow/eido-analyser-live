@@ -38,13 +38,14 @@ static void label(H dc,int x,int y,H f,D color,char*s){
  SelectObject(dc,f);SetTextColor(dc,color);TextOutA(dc,x,y,s,(int)strlen(s));
 }
 static char* name(int j){return j==0?"Teralyst":j==1?"Gantulyst":"Hydrolyst";}
-static char* result(int n){return n==1?"Capture":n==2?T("Abattu","Kill"):T("En cours","In progress");}
+static char* result(int n){return n==1?"Capture":n==2?"KILL":T("En cours","In progress");}
 #include "../cycle.h"
 #include "session.h"
 static Phase phase;
 static char countdown[32];
 static H tiny,medium;
 static U copied;
+static int syncUI;
 static int peerUI,retireUI,copiedId,compact=1,joining,canRead,showClock=1;
 #include "desktop.h"
 #include "history.h"
@@ -103,13 +104,13 @@ static void paint(H w,H dc){
  DrawIconEx(dc,14,7,appIcon,21,21,0,NULL,3);
  label(dc,46,8,tiny,WHITE,"Eido Analyser");
  label(dc,151,8,tiny,DIM,VERSION);
- if(update==NEWER&&digest[0]){
+ if(update==NEWER){
   // A passive notification in the title bar, never on the hunt overlay.
-  roundBox(dc,227,5,24,24,GOLD,GOLD);
+  roundBox(dc,227,5,24,24,0x409aff,0x409aff);
   rect(dc,238,9,2,9,BASE);
   for(int k=0;k<5;k++)rect(dc,234+k,14+k,10-2*k,1,BASE);
   rect(dc,233,21,12,2,BASE);
-  label(dc,258,8,tiny,GOLD,T("Mise à jour disponible","Update available"));
+  label(dc,258,8,tiny,0x409aff,T("Mise à jour disponible","Update available"));
  }
  SetViewportOrgEx(dc,0,36,NULL);
  int ix=view<0||view>=hist.count?hist.count-1:view,l=left();
@@ -197,6 +198,8 @@ static void tick(void){
  if(retireUI!=retiring||peerUI!=peerMs){retireUI=retiring;peerUI=peerMs;dirty=1;}
  if(online!=connections){online=connections;hudDirty=dirty=1;}
  if(state!=status||latency!=rtt){state=status;rtt=latency;dirty=1;}
+ int sync=syncState(mode,status,now>=lastReply?now-lastReply:0);
+ if(syncUI!=sync){syncUI=sync;dirty=hudDirty=1;}
  if(mode==2&&seen!=lastSeen){hudDirty=1;lastSeen=seen;memcpy(&hist,&received,sizeof hist);dirty=1;}
  leave();
  if(mode&&prior!=state){

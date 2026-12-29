@@ -32,6 +32,14 @@ static void pressRun(int x,int y){
   top+=ROW_HEIGHT+(expanded==i?DETAIL_HEIGHT:0);
  }
 }
+static void goldStar(H dc,int x,int y){
+ int points[]={0,-10,3,-3,10,-3,5,2,6,9,0,5,-6,9,-5,2,-10,-3,-3,-3};
+ for(int i=0;i<20;i+=2){points[i]+=x;points[i+1]+=y;}
+ H brush=CreateSolidBrush(GOLD),pen=CreatePen(0,1,GOLD);
+ H oldBrush=SelectObject(dc,brush),oldPen=SelectObject(dc,pen);
+ Polygon(dc,points,10);
+ SelectObject(dc,oldPen);SelectObject(dc,oldBrush);DeleteObject(pen);DeleteObject(brush);
+}
 static void paintSummary(H dc,int exporting){
  Summary s=summarize(&hist);
  char text[200];
@@ -47,7 +55,11 @@ static void paintSummary(H dc,int exporting){
  }
  int limit=exporting?LIST_TOP+s.attempts*(ROW_HEIGHT+DETAIL_HEIGHT):LIST_TOP+LIST_HEIGHT;
  int total=exporting?0:listHeight();
- if(exporting)label(dc,694,21,font,DIM,"Eido Analyser");
+ if(exporting){
+  int count=s.caps[0]+s.caps[1]+s.caps[2];
+  sprintf(text,"%d captures   /   %d kills",count,s.kills);
+  label(dc,600,59,font,s.kills?0x5279ff:OK,text);
+ }
  else scrollRuns(runScroll);
  if(total>LIST_HEIGHT){
   int h=thumbHeight(total);
@@ -60,7 +72,11 @@ static void paintSummary(H dc,int exporting){
  for(int i=first;i<hist.count&&top<limit;i++){
   Run*r=hist.runs+i;
   if(top+ROW_HEIGHT>LIST_TOP){
-   roundBox(dc,24,top,848,65,SURFACE,!exporting&&i==expanded?OK:EDGE);
+   roundBox(dc,24,top,848,65,SURFACE,i==s.winner?GOLD:!exporting&&i==expanded?OK:EDGE);
+   if(i==s.winner)goldStar(dc,81,top+40);
+   for(int j=0;j<3;j++)if(r->boss[j].result==2){
+    label(dc,exporting?812:776,top+7,tiny,0x5279ff,"KILL");break;
+   }
    panelText(dc,42,top+8,"#");sprintf(text,"%d",i-first+1);label(dc,42,top+28,medium,WHITE,text);
    panelText(dc,106,top+8,teraOnly(r)?T("CAPTURE TERA","TERA CAPTURE"):T("TEMPS RÉEL","REAL TIME"));
    label(dc,106,top+28,medium,0xffacbc,fmt(teraOnly(r)?teraTime(r):realtime(r)));

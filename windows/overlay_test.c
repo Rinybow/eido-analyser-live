@@ -33,5 +33,7 @@ int main(void){
  shrineLeft=1;if(tintIndex(6,82)!=SHRINE)return 9;
  tints[WATER]=tint;memset(pixels,0,sizeof pixels);pixels[bottom]=0xffffff;
  compose(pixels);if(pixels[bottom]!=0xff00bafe)return 10;
+ killBadge=1;memset(pixels,0,sizeof pixels);pixels[HW*14+155]=0xffffff;
+ compose(pixels);if(pixels[HW*14+155]!=0xffff7952)return 11;
  return 0;
 }

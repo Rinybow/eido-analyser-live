@@ -3,6 +3,23 @@
 #include "net.h"
 #include "version.h"
 int main(void){
+ if(syncState(0,1,1)||syncState(2,1,7999)!=1||syncState(1,1,8000)!=2||syncState(2,2,0)!=3)return 83;
+ static History night;
+ night.count=3;
+ for(int k=0;k<3;k++){
+  Run*r=night.runs+k;r->start=r->enc=1;r->exit=500;
+  r->boss[0].result=k==0?2:1;r->boss[0].end=100-k;
+ }
+ Summary check=summarize(&night);
+ if(check.kills!=1||check.winner!=2)return 84;
+ Run*trio=night.runs+1;
+ for(int k=0;k<3;k++){
+  trio->boss[k].spawn=10+100*k;trio->boss[k].result=1;trio->boss[k].end=100+100*k;
+  trio->boss[k].points[k?5:3]=90+100*k;
+ }
+ if(summarize(&night).winner!=1)return 85;
+ trio->boss[2].result=2;
+ if(summarize(&night).winner!=2)return 86;
  Run example={0};
  if(runMedian(&example)!=NONE)return 80;
  example.boss[0].points[0]=100;

@@ -17,6 +17,7 @@ static void drawOverlay(H target){
  if(!saved){DeleteObject(bmp);DeleteDC(dc);return;}
  memset(memory,0,HW*HH*4);SetBkMode(dc,1);
  char s[48];
+ killBadge=0;
  int waiting=!preview&&!hunting;
  int ready=(!mode||state==1)&&(mode==2||(local&&fileState==1));
  if(waiting){
@@ -55,7 +56,8 @@ static void drawOverlay(H target){
    }
   }
   label(dc,5,3,hudFont,0xffffff,name(j));
-  sprintf(s,"Run #%d",preview?4:hist.count-firstRun(&hist));
+  killBadge=b&&b->result==2;
+  sprintf(s,killBadge?"#%d KILL":"Run #%d",preview?4:hist.count-firstRun(&hist));
   label(dc,151,5,hudSmall,0xffffff,s);
   if(showClock&&(preview||!phase.day)){
    crescent(dc,265,14,0xffffff,6);
@@ -81,11 +83,13 @@ static void drawOverlay(H target){
   }
  }else label(dc,5,3,hudSmall,0xffffff,T("En attente de la chasse","Waiting for hunt"));
  shrineLeft=!showLast;GdiFlush();compose(memory);
- if(waiting){
+ if(waiting||(!preview&&syncUI)){
   D*p=memory;
+  int center=waiting?11:245;
+  D dot=syncUI==3?0xffff6558:syncUI==2||!ready?0xffffbf63:0xff65e7ac;
   for(int y=-5;y<=5;y++)for(int x=-5;x<=5;x++){
    int d=x*x+y*y;
-   if(d<=25)p[(14+y)*HW+11+x]=d>16?0xff10151c:(ready?0xff65e7ac:0xffffbf63);
+   if(d<=25)p[(14+y)*HW+center+x]=d>16?0xff10151c:dot;
   }
  }
  if(placing&&!target){
