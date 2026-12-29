@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="510" viewBox="0 0 1280 510" font-family="Segoe UI, Arial, sans-serif">
-<title>Eido Analyser v0.15.1 — solo dashboard and overlay preview</title>
+<title>Eido Analyser v0.15.2 — solo dashboard and overlay preview</title>
 <defs>
 <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#081322"/><stop offset=".7" stop-color="#245267"/><stop offset="1" stop-color="#81c6bf"/></linearGradient>
 <radialGradient id="glow"><stop stop-color="#bafbf5" stop-opacity=".5"/><stop offset="1" stop-color="#87cfdc" stop-opacity="0"/></radialGradient>
@@ -112,7 +112,7 @@
 <rect x="1" y="1" width="736" height="34" rx="8" fill="#111b2b" stroke="none"/>
 <path stroke="#bed7dd" d="M659 18h13 M702 12l12 12m0-12l-12 12"/><path fill="#74e6de" d="M24 6l10 12-10 11-10-11zm0 6-5 6 5 5 5-5z" fill-rule="evenodd"/>
 <text x="46" y="23" font-size="14" fill="#f1f6f9" font-weight="400" >Eido Analyser</text>
-<text x="151" y="23" font-size="14" fill="#97aec4" font-weight="400" >v0.15.1</text><text x="538" y="23" font-size="14" fill="#74e6de">GitHub</text>
+<text x="151" y="23" font-size="14" fill="#97aec4" font-weight="400" >v0.15.2</text><text x="538" y="23" font-size="14" fill="#74e6de">GitHub</text>
 <text x="36" y="80" font-size="29" fill="#f1f6f9" font-weight="700" >Eido Analyser</text>
 <text x="36" y="109" font-size="17" fill="#97aec4" font-weight="400" >Solo   /   EE.log</text>
 <text x="314" y="72" font-size="14" fill="#74e6de" font-weight="600" >DAWN IN</text>

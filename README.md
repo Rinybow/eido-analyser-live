@@ -6,7 +6,7 @@ See your **Eidolon timings** as you play Warframe. Follow a single Teralyst or a
 
 > **Eido Analyser reads Warframe’s `EE.log` in read-only mode to calculate and display hunt timings.** It never writes to the log, modifies game files, accesses game memory or controls your inputs.
 
-**[Download v0.15.1 for Windows x64](downloads/Eido-Analyser-0.15.1-Windows-x64.zip?raw=1)** · [Release notes](CHANGELOG.md) · [Privacy & security](#privacy--security)
+**[Download v0.15.2 for Windows x64](downloads/Eido-Analyser-0.15.2-Windows-x64.zip?raw=1)** · [Release notes](CHANGELOG.md) · [Privacy & security](#privacy--security)
 
 ![Solo dashboard with Cetus night progress and a Gantulyst overlay showing Water, limb splits, Capshot, Last Limb and Shrine](docs/preview.svg)
 
@@ -71,9 +71,9 @@ Use **Settings → Choose folder** to enable optional CSV backups in solo or hos
 <details>
 <summary><strong>Update Eido Analyser</strong></summary>
 
-From v0.13.1 onward, leave the session after your hunt and choose **Settings → Check for updates → Update now → Restart**. On v0.13.1, open **Options** inside Settings first. On older builds, download the ZIP above manually.
+Leave the session after your hunt. Click the orange notice and choose **Update now**. Starting with v0.15.2, the app restarts automatically after verification. Earlier versions still require **Restart**.
 
-New installations check on startup. Saved preferences are preserved. Enable **Settings → On startup** to see a small download arrow when an update is available. Installation is always manual. Checks use GitHub repository ID `1504973666` without sending your log or session code. If replacement is interrupted, restore the versioned `.bak` file by giving it the original executable’s name.
+New installations check on startup. Saved preferences are preserved. Enable **Settings → On startup** to see a small download arrow when an update is available. Downloads require confirmation. Checks use GitHub repository ID `1504973666` without sending your log or session code. If replacement is interrupted, restore the versioned `.bak` file by giving it the original executable’s name.
 
 </details>
 
@@ -132,7 +132,7 @@ Windows directory notifications wake the reader without scanning other files. A 
 
 **When you host**, the relay receives connection metadata, timings and results for up to 16 recent runs. Anyone with the code can view those results. Share it only with your squad.
 
-**On your PC**, the app saves settings in the Windows registry and optional [CSV backups](windows/archive.h) in a folder you choose. Updates keep a backup of the previous executable.
+**On your PC**, the app saves settings in the Windows registry and optional [CSV backups](windows/archive.h) in a folder you choose. The updater removes its temporary backup after startup when Windows permits.
 
 **The executable is unsigned.** SHA-256 detects download corruption. It cannot verify the publisher’s identity.
 

@@ -47,6 +47,11 @@ static void logState(int event){
 #include "version.h"
 enum { IDLE,CHECKING,CURRENT,NEWER,OLDER,UNAVAILABLE,FETCHING,READY,FAILED,INSTALLED,WRITE_ERROR,RESTORE_ERROR };
 static int update,finished;
+static D downloaded,expectedSize,progressBytes,progressTotal;
+static int verifying,progressVerify;
+static void progress(D bytes,D total,int checking){
+ enter();downloaded=bytes;expectedSize=total;verifying=checking;leave();
+}
 static char latest[32],digest[65];
 static unsigned char imageData[2097152];
 static D imageSize;
@@ -56,16 +61,19 @@ static D lastHttp,remoteError;
 #define REPO_W L("/repositories/1504973666")
 static int fromMain;
 static D getRemote(W*server,W*url,void*dest,D cap){
- H h=WinHttpOpen(L("EidoAnalyser/0.15.1"),4,NULL,NULL,0),c=NULL,q=NULL;
+ H h=WinHttpOpen(L("EidoAnalyser/0.15.2"),4,NULL,NULL,0),c=NULL,q=NULL;
  D disable=7,n=0,total=0,statusCode=0,len=4,got=0;
  U deadline=GetTickCount64()+30000;
  if(h&&WinHttpSetTimeouts(h,4000,4000,4000,5000))c=WinHttpConnect(h,server,443,0);
  if(c)q=WinHttpOpenRequest(c,L("GET"),url,NULL,NULL,NULL,0x00800000);
  if(q&&WinHttpSetOption(q,63,&disable,4)&&WinHttpSendRequest(q,L("Accept: application/vnd.github.raw+json\r\nCache-Control: no-cache\r\n"),(D)-1,NULL,0,0,0)&&WinHttpReceiveResponse(q,NULL)
     &&WinHttpQueryHeaders(q,19|0x20000000,NULL,&statusCode,&len,NULL)&&statusCode==200){
-  while(total<cap&&GetTickCount64()<deadline&&WinHttpReadData(q,(char*)dest+total,cap-total,&n)){
+  D size=0;len=sizeof size;
+  if(dest==imageData&&(!WinHttpQueryHeaders(q,5|0x20000000,NULL,&size,&len,NULL)||size>=cap))size=0;
+  while(total<cap&&GetTickCount64()<deadline&&WinHttpReadData(q,(char*)dest+total,cap-total>16384?16384:cap-total,&n)){
    if(!n){got=total;break;}
    total+=n;
+   if(dest==imageData)progress(total,size,0);
   }
  }
  if(url[sizeof(REPO_API)-1]){lastHttp=statusCode;remoteError=got?0:GetLastError();}
@@ -115,6 +123,7 @@ static D updateWorker(H download){
   int n=fromMain?sprintf(ascii,REPO_API "/contents/downloads/EidoAnalyser.exe?ref=main"):sprintf(ascii,REPO_API "/contents/downloads/EidoAnalyser.exe?ref=refs/tags/%s",latest);
   for(int i=0;i<=n;i++)url[i]=(W)ascii[i];
   imageSize=getRemote(L("api.github.com"),url,imageData,sizeof imageData);
+  progress(imageSize,imageSize,1);
   result=verified()?READY:FAILED;
  }
  enter();finished=result;leave();
@@ -123,6 +132,7 @@ static D updateWorker(H download){
 static void checkNow(int download){
  if(update==CHECKING||update==FETCHING||update==INSTALLED||update==RESTORE_ERROR)return;
  if(download&&update!=NEWER&&update!=FAILED)return;
+ progress(0,0,0);progressBytes=progressTotal=0;progressVerify=0;
  update=download?FETCHING:CHECKING;
  H t=CreateThread(NULL,0,updateWorker,(H)(I)download,0,NULL);
  if(t)CloseHandle(t);else update=UNAVAILABLE;
@@ -130,6 +140,17 @@ static void checkNow(int download){
 // Keep a read handle without write/delete sharing while launching the verified EXE.
 static W installedPath[1024],backupPath[1056];
 static int restartFailed;
+static D originalId[13];
+// Only unlink the file moved by this update. Leave collisions and older backups alone.
+static void retireBackup(void){
+ H file=CreateFileW(backupPath,0x10080,7,NULL,3,0x00200000,NULL);
+ if(file==(H)-1)return;
+ D id[13],flags=3; // FileDispositionInfoEx: DELETE | POSIX_SEMANTICS
+ if(GetFileInformationByHandle(file,id)&&!(id[0]&0x410)&&id[10]==1&&
+    id[7]==originalId[7]&&id[11]==originalId[11]&&id[12]==originalId[12])
+  SetFileInformationByHandle(file,21,&flags,sizeof flags);
+ CloseHandle(file);
+}
 static H checkedFile(W*pathName){
  static unsigned char buf[16384];
  H f=CreateFileW(pathName,0x80000000u,1,NULL,3,0x00200000,NULL);
@@ -156,7 +177,12 @@ static void restartInstalled(void){
  int launched=CreateProcessW(installedPath,NULL,NULL,NULL,0,0,NULL,NULL,&start,&process);
  CloseHandle(f);
  if(launched){
-  CloseHandle(process.thread);CloseHandle(process.process);
+  CloseHandle(process.thread);
+  D idle=WaitForInputIdle(process.process,10000);
+  int alive=WaitForSingleObject(process.process,0)==258;
+  CloseHandle(process.process);
+  if(!alive)return;
+  if(!idle)retireBackup();
   if(hidden)tray(2);
   ExitProcess(0);
  }
@@ -173,6 +199,11 @@ static int installUpdate(void){
  if(!n||n>=1024||installedPath[1]!=':'||!verified()||compareTag(latest)!=1)return WRITE_ERROR;
  W drive[]={installedPath[0],':','\\',0};
  if(GetDriveTypeW(drive)!=3||(GetFileAttributesW(installedPath)&0x410))return WRITE_ERROR;
+ H original=CreateFileW(installedPath,128,7,NULL,3,0x00200000,NULL);
+ if(original==(H)-1)return WRITE_ERROR;
+ int identified=GetFileInformationByHandle(original,originalId);
+ CloseHandle(original);
+ if(!identified||originalId[0]&0x410)return WRITE_ERROR;
  memcpy(tmp,installedPath,n*2);memcpy(backupPath,installedPath,n*2);
  H f=(H)-1;
  for(int i=0;i<100;i++){

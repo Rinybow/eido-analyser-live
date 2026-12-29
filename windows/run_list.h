@@ -57,7 +57,7 @@ static void paintSummary(H dc,int exporting){
  int total=exporting?0:listHeight();
  if(exporting){
   int count=s.caps[0]+s.caps[1]+s.caps[2];
-  sprintf(text,"%d captures   /   %d kills",count,s.kills);
+  sprintf(text,T("%d captures   /   %d abattus","%d captures   /   %d kills"),count,s.kills);
   label(dc,600,59,font,s.kills?0x5279ff:OK,text);
  }
  else scrollRuns(runScroll);
@@ -75,14 +75,14 @@ static void paintSummary(H dc,int exporting){
    roundBox(dc,24,top,848,65,SURFACE,i==s.winner?GOLD:!exporting&&i==expanded?OK:EDGE);
    if(i==s.winner)goldStar(dc,81,top+40);
    for(int j=0;j<3;j++)if(r->boss[j].result==2){
-    label(dc,exporting?812:776,top+7,tiny,0x5279ff,"KILL");break;
+    label(dc,exporting?802:760,top+7,tiny,0x5279ff,T("ABATTU","KILL"));break;
    }
    panelText(dc,42,top+8,"#");sprintf(text,"%d",i-first+1);label(dc,42,top+28,medium,WHITE,text);
    panelText(dc,106,top+8,teraOnly(r)?T("CAPTURE TERA","TERA CAPTURE"):T("TEMPS RÉEL","REAL TIME"));
    label(dc,106,top+28,medium,0xffacbc,fmt(teraOnly(r)?teraTime(r):realtime(r)));
-   panelText(dc,330,top+8,T("DERNIER LIMB","LAST LIMB TIME"));
+   panelText(dc,330,top+8,T("DERNIÈRE PARTIE","LAST LIMB TIME"));
    label(dc,330,top+28,medium,WHITE,fmt(lastLimbTime(r,teraOnly(r)?0:2)));
-   panelText(dc,562,top+8,T("MÉDIANE DES LIMBS","MEDIAN LIMB BREAK TIME"));
+   panelText(dc,562,top+8,T("MÉDIANE DES PARTIES","MEDIAN LIMB BREAK TIME"));
    int median=runMedian(r);sprintf(text,"%s%s",fmt(median),median==NONE?"":"s");
    label(dc,562,top+28,medium,OK,text);
    if(!exporting)label(dc,832,top+17,medium,OK,i==expanded?"-":"+");

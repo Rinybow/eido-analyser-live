@@ -38,7 +38,7 @@ static void label(H dc,int x,int y,H f,D color,char*s){
  SelectObject(dc,f);SetTextColor(dc,color);TextOutA(dc,x,y,s,(int)strlen(s));
 }
 static char* name(int j){return j==0?"Teralyst":j==1?"Gantulyst":"Hydrolyst";}
-static char* result(int n){return n==1?"Capture":n==2?"KILL":T("En cours","In progress");}
+static char* result(int n){return n==1?"Capture":n==2?T("ABATTU","KILL"):T("En cours","In progress");}
 #include "../cycle.h"
 #include "session.h"
 static Phase phase;
@@ -105,7 +105,7 @@ static void paint(H w,H dc){
  label(dc,46,8,tiny,WHITE,"Eido Analyser");
  label(dc,151,8,tiny,DIM,VERSION);
  if(update==NEWER){
-  // A passive notification in the title bar, never on the hunt overlay.
+  // The title-bar hit target opens Settings without starting a download.
   roundBox(dc,227,5,24,24,0x409aff,0x409aff);
   rect(dc,238,9,2,9,BASE);
   for(int k=0;k<5;k++)rect(dc,234+k,14+k,10-2*k,1,BASE);
@@ -157,10 +157,21 @@ static void draw(H w){
  if(dc)DeleteDC(dc);
  EndPaint(w,ps);
 }
+static void applyUpdate(void){
+ update=installUpdate();
+ controls();InvalidateRect(win,NULL,0);UpdateWindow(win);
+ if(update==INSTALLED)restartInstalled();
+ controls();redraw();
+}
 static void tick(void){
  enter();int historyReady=loaded;loaded=0;leave();
  if(historyReady){loading=0;if(browsing){controls();InvalidateRect(win,NULL,0);}}
- enter();int done=finished;finished=0;leave();
+ enter();int done=finished;finished=0;
+ if(update==FETCHING){
+  progressBytes=downloaded;progressTotal=expectedSize;progressVerify=verifying;
+ }
+ leave();
+ if(update==FETCHING)InvalidateRect(win,NULL,0);
  if(done){
   update=done;
   if(preferences&&advanced)controls();
@@ -250,8 +261,8 @@ static void tick(void){
   else sprintf(info,"%s   /   %s",who,state==2?T("Hôte absent","Host offline"):T("Connexion...","Connecting..."));
  }else sprintf(info,"%s",local?(fileState==1?"Solo   /   EE.log":fileState==2?T("Lecture...","Reading..."):T("EE.log indisponible","EE.log unavailable")):T("EE.log indisponible","EE.log unavailable"));
  if(mode==1&&state==1&&!fileState)sprintf(info,T("En ligne  /  EE.log absent","Online  /  EE.log missing"));
- if(done==READY&&!mode&&!hunting&&preferences&&advanced&&!browsing&&fileState!=2){
-  update=installUpdate();
+ if(update==READY&&!mode&&!hunting&&mainSettings()&&!colorsOpen&&fileState!=2){
+  applyUpdate();
   controls();
   dirty=1;
  }
@@ -390,14 +401,22 @@ static void action(int id){
  else if(id==29&&available()&&digest[0]){
   if(update==INSTALLED){if(!mode&&!hunting)restartInstalled();}
   else if(update==READY||update==WRITE_ERROR){
-   if(!mode&&!hunting&&fileState!=2)update=installUpdate();
+   if(!mode&&!hunting&&fileState!=2)applyUpdate();
   }else if(!mode&&!hunting)checkNow(1);
  }
  else if(id==27){resetList();summary=!summary;}
  if((id>=6&&id<=8)||id==12||id==13||id==19||id==20||(id>=23&&id<=25))prefs(1);
  controls();tick();redraw();
 }
+static int updateHit(int x,int y){
+ return update==NEWER&&x>=222&&x<440&&y>=0&&y<35;
+}
 static I proc(H w,D msg,U wp,I lp){
+ if(w==win&&msg==513&&updateHit((short)lp,(short)(lp>>16))){
+  preferences=advanced=1;privacy=browsing=colorsOpen=0;
+  sizeWindow();controls();redraw();
+  SetFocus(buttons[digest[0]&&!mode&&!hunting&&fileState!=2?29:26]);return 0;
+ }
  if(w==win&&hexBox){
   int x=(short)lp,y=(short)(lp>>16)-36;
   if(msg==273&&(H)lp==hexBox&&(wp>>16)==768&&!syncHex&&colorsOpen){
@@ -441,6 +460,7 @@ static I proc(H w,D msg,U wp,I lp){
  if(w==win&&msg==132){
   int bounds[4];if(GetWindowRect(win,bounds)){
    int y=(short)(lp>>16)-bounds[1],x=(short)lp-bounds[0];
+   if(updateHit(x,y))return 1;
    if(y>=0&&y<35&&x<bounds[2]-bounds[0]-88)return 2;
   }
  }

@@ -164,3 +164,6 @@ API(gdiplus,void,GdiplusShutdown,U);
 API(gdiplus,int,GdipCreateBitmapFromHBITMAP,H,H,H*);
 API(gdiplus,int,GdipSaveImageToFile,H,W*,H,H);
 API(gdiplus,int,GdipDisposeImage,H);
+API(user32,D,WaitForInputIdle,H,D);
+API(user32,int,UpdateWindow,H);
+API(kernel32,int,SetFileInformationByHandle,H,int,H,D);

@@ -32,8 +32,8 @@ jobs:
           python3 release_notes.py > changes.md
           python3 windows/update_fixture.py
           cd downloads
-          sha256sum -c Eido-Analyser-0.15.1-Windows-x64.zip.sha256
-          unzip -q Eido-Analyser-0.15.1-Windows-x64.zip
+          sha256sum -c Eido-Analyser-0.15.2-Windows-x64.zip.sha256
+          unzip -q Eido-Analyser-0.15.2-Windows-x64.zip
           sha256sum -c SHA256SUMS
           cmp EidoAnalyser.exe "Eido Analyser.exe"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -47,10 +47,10 @@ jobs:
             site/*.mjs
             site/live.html
             site/live.js
-            downloads/Eido-Analyser-0.15-Windows-x64.zip
+            downloads/Eido-Analyser-0.15.1-Windows-x64.zip
             downloads/Eido Analyser.exe
             downloads/*.zip.sha256
-            downloads/Eido-Analyser-0.15.1-Windows-x64.zip
+            downloads/Eido-Analyser-0.15.2-Windows-x64.zip
   smoke:
     needs: build
     strategy:
@@ -193,7 +193,8 @@ jobs:
               $w = [UI]::FindWindow('EidoLive','Eido Analyser')
               if ([UI]::Text($w,18) -ne 'Update') { throw "Fixture settings window missing" }
               if ([UI]::Text($w,31) -ne 'GitHub') { throw 'Home GitHub shortcut missing' }
-              [UI]::SendMessage([UI]::GetDlgItem($w,18),245,0,0) | Out-Null
+              [UI]::SendMessage($w,513,1,(15*65536+280)) | Out-Null
+              if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,29))) { throw 'Orange notice click failed' }
               Start-Sleep -Milliseconds 500
               if ([UI]::Text($w,1) -ne 'Switch labels verified') { throw 'Switch text rendering failed' }
               Write-Host 'Switch pixels, startup notification and GitHub shortcut verified'
@@ -287,16 +288,12 @@ jobs:
                 if (![UI]::IsWindowVisible($b) -or ![UI]::IsWindowEnabled($b)) { throw "Missing updater control $id" }
                 [UI]::SendMessage($b,245,0,0) | Out-Null
                 Start-Sleep -Milliseconds 600
-                $test.Refresh()
-                Write-Host $test.MainWindowTitle ([UI]::Text($w,29))
               }
-              Get-ChildItem | Select-Object Name,Length | Out-Host
-              if (!(Test-Path '.\UpdateFixture.exe.1.v0.12.0.bak')) { throw 'No backup' }
+              if (!$test.WaitForExit(16000)) { throw 'No automatic restart' }
+              if (Test-Path '.\UpdateFixture.exe.1.v0.12.0.bak') { throw 'Backup cleanup failed' }
+              Write-Host 'Orange notice, automatic restart and cleanup verified'
               if ((Get-FileHash '.\UpdateFixture.exe').Hash -ne (Get-FileHash '.\downloads\Eido Analyser.exe').Hash) { throw 'Replacement mismatch' }
               if ((Get-Content '.\UpdateFixture.exe.new') -ne 'keep' -or (Get-Content '.\UpdateFixture.exe.v0.12.0.bak') -ne 'keep') { throw 'Old files overwritten' }
-              if ([UI]::Text($w,29) -ne 'Restart') { throw 'Missing verified restart' }
-              [UI]::SendMessage([UI]::GetDlgItem($w,29),245,0,0) | Out-Null
-              if (!$test.WaitForExit(6000)) { throw 'Restart failed' }
               Start-Sleep -Seconds 2
               $newWindow = [UI]::FindWindow('EidoLive','Eido Analyser')
               if (!$newWindow -or [UI]::Text($newWindow,18) -ne 'Settings') { throw 'New executable did not start' }
@@ -310,10 +307,10 @@ jobs:
 
           if ('${{ matrix.folder }}' -eq 'downloads' -and $env:GITHUB_REF_NAME -eq 'main') {
             Clear-Content $file
-            Expand-Archive '.\Eido-Analyser-0.15.1-Windows-x64.zip' -DestinationPath '.\previous'
-            Expand-Archive '.\Eido-Analyser-0.15-Windows-x64.zip' -DestinationPath '.\upgrade'
+            Expand-Archive '.\Eido-Analyser-0.15.2-Windows-x64.zip' -DestinationPath '.\previous'
+            Expand-Archive '.\Eido-Analyser-0.15.1-Windows-x64.zip' -DestinationPath '.\upgrade'
             $exe = '.\upgrade\Eido Analyser.exe'
-            if ((Get-FileHash $exe).Hash -ne '748b9d1955782aeb6ef6b33a2e2c659839900cd2f0307a2c8b96b6996efeb2a8') { throw 'Unexpected previous build' }
+            if ((Get-FileHash $exe).Hash -ne '0d9d2f2f07defba2731e59e835ab03bd6fb83685e805ae59f960d7b611279958') { throw 'Unexpected previous build' }
             $before = (Get-FileHash $exe).Hash
             $old = Start-Process $exe -PassThru
             try {
@@ -328,30 +325,7 @@ jobs:
               for ($i=0;$i -lt 140 -and [UI]::Text($w,29) -ne 'Restart';$i++) { Start-Sleep -Milliseconds 250 }
               if ([UI]::Text($w,29) -ne 'Restart') { throw 'Fixture did not verify GitHub download' }
               if ((Get-FileHash $exe).Hash -ne (Get-FileHash '.\previous\Eido Analyser.exe').Hash) { throw 'Live replacement mismatch' }
-              if ((Get-FileHash "$exe.v0.15.0.bak").Hash -ne $before) { throw 'Backup mismatch' }
+              if ((Get-FileHash "$exe.v0.15.1.bak").Hash -ne $before) { throw 'Backup mismatch' }
               Write-Host 'Repository ID live download, SHA-256, replacement and backup verified'
             } finally { if (!$old.HasExited -and $w) { [UI]::SendMessage($w,16,0,0) | Out-Null } }
           }
-  publish-0151:
-    needs: smoke
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Rinybow/eido-analyser-live' && github.event.before == 'f83fd4fa72a2918489916c7ccff8c7a0dd70e5dfe2338ff9c64791486631d95e'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - name: Publish verified Windows archive and English notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          git clone --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY.git" .
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          python3 release_notes.py > notes.md
-          cd downloads
-          zip=Eido-Analyser-0.15.1-Windows-x64.zip
-          echo "02617dd4a8333a680d3d11df66d4cfbf0086a47b4f02eddab342f1352ee15e9f  $zip" | sha256sum -c -
-          echo "0d9d2f2f07defba2731e59e835ab03bd6fb83685e805ae59f960d7b611279958  EidoAnalyser.exe" | sha256sum -c -
-          jq -r '.body' version.json >> ../notes.md
-          gh release create v0.15.1 "$zip" "$zip.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Eido Analyser v0.15.1 — Stable" --notes-file ../notes.md
-          gh release view --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets,url | tee /tmp/latest.json
-          jq -e '.tagName=="v0.15.1" and (.isDraft|not) and (.isPrerelease|not) and (.assets|length)==2' /tmp/latest.json

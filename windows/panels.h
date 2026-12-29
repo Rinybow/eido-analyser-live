@@ -214,14 +214,24 @@ static void paintPreferences(H dc){
    case CHECKING:statusText=T("Recherche sur GitHub...","Checking GitHub...");break;
    case CURRENT:statusText=T("À jour","Up to date");break;
    case OLDER:statusText=T("Version installée plus récente.","Installed version is newer.");break;
-   case NEWER:statusText=mode||hunting?T("Quitte la session après la chasse pour installer.","Finish the hunt and leave the session to update."):digest[0]?T("Mettre à jour vérifie puis remplace l’EXE. Sauvegarde incluse.","Update now verifies and replaces the EXE, keeping a backup."):T("Empreinte absente · Téléchargement bloqué","Missing checksum · Download blocked");break;
+   case NEWER:statusText=mode||hunting?T("Quitte la session après la chasse pour installer.","Finish the hunt and leave the session to update."):digest[0]?T("Après vérification, redémarrage automatique et suppression de l’ancien EXE.","After verification, the app restarts automatically and removes the old EXE."):T("Empreinte absente · Téléchargement bloqué","Missing checksum · Download blocked");break;
    case UNAVAILABLE:
     sprintf(lineText,"%s  ·  %s %u",T("Échec de la vérification","Check failed"),lastHttp?"HTTP":"WinHTTP",lastHttp?lastHttp:remoteError);
     statusText=lineText;break;
-   case FETCHING:statusText=T("Téléchargement et vérification SHA-256...","Downloading and verifying SHA-256...");break;
+   case FETCHING:{
+    D bytes=progressBytes,total=progressTotal;
+    int percent=total&&bytes<=total?(int)(bytes*100/total):0;
+    if(progressVerify)sprintf(lineText,"%s",T("Vérification SHA-256...","Verifying SHA-256..."));
+    else if(total&&bytes<=total)sprintf(lineText,"%s   %d%%   ·   %u / %u KiB",T("Téléchargement","Downloading"),percent,(bytes+1023)/1024,(total+1023)/1024);
+    else sprintf(lineText,"%s   %u KiB",T("Téléchargement","Downloading"),(bytes+1023)/1024);
+    statusText=lineText;
+    rect(dc,42,538,634,5,EDGE);
+    if(percent)rect(dc,42,538,634*percent/100,5,OK);
+    break;
+   }
    case FAILED:statusText=T("Échec du téléchargement ou du SHA-256 · Installation bloquée.","Download or checksum failed · Installation blocked.");break;
-   case READY:statusText=hunting||mode?T("Attends la fin de la chasse et quitte le partage pour installer.","Finish the hunt and leave the shared session to install."):T("SHA-256 vérifié · Installer remplace l'EXE et conserve une sauvegarde.","SHA-256 verified · Install replaces the EXE and keeps a backup.");break;
-   case INSTALLED:statusText=restartFailed?T("Relance impossible · Vérifie le fichier installé.","Restart failed · Check the installed file."):T("Installation vérifiée · Relance pour utiliser la nouvelle version.","Install verified · Restart to use the new version.");break;
+   case READY:statusText=hunting||mode?T("Attends la fin de la chasse et quitte le partage pour installer.","Finish the hunt and leave the shared session to install."):T("SHA-256 vérifié · Installation en attente","SHA-256 verified · Waiting to install");break;
+   case INSTALLED:statusText=restartFailed?T("Relance impossible · Vérifie le fichier installé.","Restart failed · Check the installed file."):T("Installation vérifiée · Redémarrage...","Installation verified · Restarting...");break;
    case WRITE_ERROR:statusText=T("Échec · Vérifie les droits du dossier et l'espace disponible.","Failed · Check folder permissions and available space.");break;
    case RESTORE_ERROR:statusText=T("Vérifie le dossier · Ancien EXE conservé en .bak","Check the app folder · Original saved as .bak");break;
   }
@@ -280,7 +290,7 @@ static void sessionPanel(H dc,int l){
 static void paintBosses(H dc,Run*r,int top){
  char s[400];
   label(dc,34,top,tiny,DIM,"EIDOLON");label(dc,178,top,tiny,GOLD,"WATER LIMB");
-  for(int k=0;k<5;k++){sprintf(s,"LIMB %d",k+2);label(dc,271+87*k,top,tiny,DIM,s);}
+  for(int k=0;k<5;k++){sprintf(s,T("PARTIE %d","LIMB %d"),k+2);label(dc,271+87*k,top,tiny,DIM,s);}
   label(dc,735,top,tiny,GOLD,"CAPSHOT");
   for(int j=0;j<3;j++){
    Boss*b=r->boss+j;int y=top+23+j*75;
@@ -289,7 +299,7 @@ static void paintBosses(H dc,Run*r,int top){
    label(dc,178,y+8,mono,GOLD,fmt(water(b)));
    for(int k=1;k<(j?6:4);k++){int x=limb(b,k);label(dc,271+(k-1)*87,y+8,mono,x==NONE?DIM:x<=100?OK:GOLD,fmt(x));}
    label(dc,735,y+8,mono,WHITE,fmt(cap(b,j,1)));
-   sprintf(s,"%s  %s",T("Dernier limb","Last limb time"),fmt(lastLimbTime(r,j)));label(dc,178,y+37,tiny,DIM,s);
+   sprintf(s,"%s  %s",T("Dernière partie","Last limb time"),fmt(lastLimbTime(r,j)));label(dc,178,y+37,tiny,DIM,s);
    if(j&&b->shrine){
     sprintf(s,"%s  %s     %s",T("Autel","Shrine"),fmt(shrineTime(r,j)),T("Éclats","Shards"));
     label(dc,386,y+37,tiny,DIM,s);

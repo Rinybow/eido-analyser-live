@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.2
+
+- Click the orange update notice to open Settings. Choose **Update now** once to download, verify and restart automatically.
+- Track downloaded bytes and percentage when the total size is available.
+- After startup, the updater removes its own temporary backup where Windows allows it. Existing backups stay untouched.
+- French night exports now include localized limb labels, kill results and a French default filename.
+
 ## 0.15.1
 
 - A red **KILL** appears next to the run number when an Eidolon dies. Captures stay silent.

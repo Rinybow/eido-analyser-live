@@ -46,6 +46,7 @@ static void exportNight(void){
  // Snapshot before opening a modal dialog. A new log event may arrive while it is open.
  H bitmap=nightBitmap();
  W pathOut[260]=L"Eido Analyser - Night.png";
+ if(!english)memcpy(pathOut,L("Eido Analyser - Nuit.png"),sizeof L"Eido Analyser - Nuit.png");
  SaveDialog dialog={.size=sizeof dialog,.owner=win,.filter=L("PNG (*.png)\0*.png\0"),
   .index=1,.file=pathOut,.capacity=260,.defaultExt=L("png"),.flags=0x80000|0x800|8|2};
  int ok=0;
