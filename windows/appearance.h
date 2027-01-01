@@ -20,12 +20,16 @@ static char*themeName(int id){
  _Static_assert(sizeof names/sizeof names[0]==THEME_COUNT,"theme labels");
  return id==4?T("Ambre","Amber"):names[id];
 }
-#define BASE colors[theme][0]
-#define SURFACE colors[theme][1]
-#define PANEL colors[theme][2]
-#define EDGE colors[theme][3]
-#define OK colors[theme][4]
-#define DIM colors[theme][5]
-#define TIMING colors[theme][6]
 static int themeOpen,themeHover,transition;
+static int displayedTheme(void){
+ return themeOpen&&themeHover>=0&&themeHover<THEME_COUNT?themeHover:theme;
+}
+#define BASE colors[displayedTheme()][0]
+#define SURFACE colors[displayedTheme()][1]
+#define PANEL colors[displayedTheme()][2]
+#define EDGE colors[displayedTheme()][3]
+#define OK colors[displayedTheme()][4]
+#define DIM colors[displayedTheme()][5]
+#define TIMING colors[displayedTheme()][6]
+
 static H iconFont;

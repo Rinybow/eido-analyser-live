@@ -1,0 +1,44 @@
+static H hexBox;
+enum { MINI=53,COPY_IMAGE,DEMO,LAST_BUTTON=DEMO };
+static int minimal,zoom=100,resizing,demoStep,tip;
+static H editFont;
+static char *toast;
+static int px(int n){return (n*zoom+50)/100;}
+static int logical(int n){return n*100/zoom;}
+static void notifyUser(char*message){
+ toast=message;SetTimer(win,7,3200,NULL);InvalidateRect(win,NULL,0);
+}
+static void layout(H item,int x,int y,int width,int height){
+ SetWindowPos(item,NULL,px(x),px(y),px(width),px(height),0x54);
+}
+static void refreshEditFont(void){
+ H next=CreateFontA(-px(18),0,0,0,600,0,0,0,1,0,0,5,0,"Consolas");
+ if(!next)return;
+ SendMessageA(box,48,(U)next,1);SendMessageA(hexBox,48,(U)next,1);
+ if(editFont)DeleteObject(editFont);
+ editFont=next;
+}
+static char*helpFor(int id){
+ switch(id){
+ case 2:return T("Génère un code à partager avec ton escouade","Generate a code for your squad");
+ case 3:return T("Utilise le code reçu de ton hôte","Use the code from your host");
+ case 7:return T("Survole un thème puis clique pour le garder","Hover to preview, click to save");
+ case 8:return T("Place le texte puis valide sa position","Move the preview, then save its position");
+ case 13:return T("Empêche tout déplacement en jeu","Prevent accidental movement in game");
+ case 14:return T("Copie uniquement le code de session","Copy only the session code");
+ case 17:return T("Consulte les temps de chaque Eidolon","View individual Eidolon timings");
+ case 18:return T("Langue, apparence et mises à jour","Language, appearance and updates");
+ case 22:return T("Remplace le code de toute l'escouade","Replace the code for the entire squad");
+ case 23:return T("Ouvre le bilan quand la nuit se termine","Open the recap when night ends");
+ case 26:return T("Vérifie la version disponible sur GitHub","Check the latest version on GitHub");
+ case 27:return T("Compare les runs de cette nuit","Compare runs from this night");
+ case 29:return T("Vérification SHA-256 puis redémarrage","Verify SHA-256, then restart");
+ case 37:return T("Un fichier CSV par extraction","One CSV file per extraction");
+ case 46:return T("Choisis la couleur de chaque timing","Pick a color for each timing");
+ case 49:return T("Enregistre toutes les runs en PNG","Save all runs as one PNG");
+ case COPY_IMAGE:return T("Colle le bilan dans Discord avec Ctrl+V","Paste the recap into Discord with Ctrl+V");
+ case DEMO:return T("Exemple animé dans les réglages uniquement","Simulated timings in Settings only");
+ case MINI:return T("Affichage réduit ou complet","Switch between compact and full view");
+ default:return NULL;
+ }
+}

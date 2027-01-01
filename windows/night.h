@@ -58,3 +58,40 @@ static int runMedian(Run*r){
  if(!count)return NONE;
  return (int)(((long long)values[(count-1)/2]+values[count/2])/2);
 }
+
+// Compare like-for-like: completed tricaps, or Teralyst-only nights.
+static int rankedTime(Run*r,int trios){
+ int ms=trios?(complete(r)?realtime(r):NONE):teraTime(r);
+ return ms>0?ms:NONE;
+}
+static int podium(History*h,int i,int trios){
+ int t=rankedTime(h->runs+i,trios),place=1;
+ if(t==NONE)return 0;
+ for(int k=firstRun(h);k<h->count;k++){
+  int other=rankedTime(h->runs+k,trios);
+  if(other!=NONE&&(other<t||(other==t&&k<i)))place++;
+ }
+ return place<=3?place:0;
+}
+static int splitValue(Run*r,int j,int k){
+ Boss*b=&r->boss[j];
+ if(k==0)return water(b);
+ if(k==6)return cap(b,j,1);
+ if(k==7)return lastLimbTime(r,j);
+ if(k==8)return shrineTime(r,j);
+ return limb(b,k);
+}
+static int fastestSplit(History*h,Run*r,int j,int k){
+ if(r->boss[j].result!=1)return 0;
+ int v=splitValue(r,j,k),others=0;
+ if(v==NONE)return 0;
+ for(int n=firstRun(h);n<h->count;n++){
+  Run*other=h->runs+n;
+  if(r==other||other->boss[j].result!=1)continue;
+  int t=splitValue(other,j,k);
+  if(t==NONE)continue;
+  if(t<v)return 0;
+  others++;
+ }
+ return others>0;
+}

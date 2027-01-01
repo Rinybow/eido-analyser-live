@@ -1,9 +1,25 @@
-enum { LIST_TOP=145, LIST_HEIGHT=497, ROW_HEIGHT=71, DETAIL_HEIGHT=258 };
-static int expanded=-1,runScroll,scrollDrag;
-static void resetList(void){expanded=-1;runScroll=scrollDrag=0;}
+enum { LIST_TOP=201, LIST_HEIGHT=441, ROW_HEIGHT=71, DETAIL_HEIGHT=258 };
+static int followRow;
+static int expanded=-1,runScroll,scrollDrag,foldHeight,closing;
+static int rowExtra(int i){return i==expanded?foldHeight:0;}
+static void animateRow(void){
+ int target=closing?0:DETAIL_HEIGHT;
+ foldHeight+=(target-foldHeight)/3;
+ if(followRow&&expanded>=0&&!closing){
+  int bottom=(expanded-firstRun(&hist)+1)*ROW_HEIGHT+foldHeight;
+  if(bottom>runScroll+LIST_HEIGHT)runScroll=bottom-LIST_HEIGHT;
+ }
+
+ if(foldHeight<5||foldHeight>DETAIL_HEIGHT-5){
+  foldHeight=target;if(closing)expanded=-1;
+  closing=0;KillTimer(win,6);
+ }
+ InvalidateRect(win,NULL,0);
+}
+static void resetList(void){KillTimer(win,6);expanded=-1;runScroll=scrollDrag=foldHeight=closing=0;}
 static int listHeight(void){
  if(expanded<firstRun(&hist)||expanded>=hist.count)expanded=-1;
- return (hist.count-firstRun(&hist))*ROW_HEIGHT+(expanded>=0?DETAIL_HEIGHT:0);
+ return (hist.count-firstRun(&hist))*ROW_HEIGHT+(expanded>=0?foldHeight:0);
 }
 static void scrollRuns(int offset){
  int max=listHeight()-LIST_HEIGHT;
@@ -19,17 +35,21 @@ static void trackRuns(int y){
 }
 static void pressRun(int x,int y){
  if(y<LIST_TOP||y>=LIST_TOP+LIST_HEIGHT||x<24||x>894)return;
- if(x>=875){scrollDrag=1;SetCapture(win);trackRuns(y);return;}
+ if(x>=875){followRow=0;scrollDrag=1;SetCapture(win);trackRuns(y);return;}
  int top=LIST_TOP-runScroll;
  for(int i=firstRun(&hist);i<hist.count;i++){
   if(y>=top&&y<top+ROW_HEIGHT-6){
-   expanded=i==expanded?-1:i;
+   followRow=1;closing=i==expanded&&!closing;
+   if(i!=expanded)foldHeight=0;
+   expanded=i;
+   if(hunting){expanded=closing?-1:i;foldHeight=closing?0:DETAIL_HEIGHT;closing=0;KillTimer(win,6);}
+   else SetTimer(win,6,16,NULL);
    int target=(i-firstRun(&hist))*ROW_HEIGHT;
-   int bottom=target+ROW_HEIGHT+(expanded>=0?DETAIL_HEIGHT:0);
-   scrollRuns(target<runScroll?target:bottom>runScroll+LIST_HEIGHT?bottom-LIST_HEIGHT:runScroll);
+   int bottom=target+ROW_HEIGHT+foldHeight;
+   runScroll=target<runScroll?target:bottom>runScroll+LIST_HEIGHT?bottom-LIST_HEIGHT:runScroll;
    InvalidateRect(win,NULL,0);return;
   }
-  top+=ROW_HEIGHT+(expanded==i?DETAIL_HEIGHT:0);
+  top+=ROW_HEIGHT+rowExtra(i);
  }
 }
 static void goldStar(H dc,int x,int y){
@@ -53,6 +73,7 @@ static void paintSummary(H dc,int exporting){
   sprintf(text,"%s    %s  %s      %s  %s",j?"Tera":"Trio",T("Record","Best"),fmt(j?s.teraBest:s.best),T("Moyenne","Average"),fmt(j?s.teraAverage:s.average));
   label(dc,24+426*j,98,font,j?WHITE:GOLD,text);
  }
+ trend(dc,&s);
  int limit=exporting?LIST_TOP+s.attempts*(ROW_HEIGHT+DETAIL_HEIGHT):LIST_TOP+LIST_HEIGHT;
  int total=exporting?0:listHeight();
  if(exporting){
@@ -73,7 +94,13 @@ static void paintSummary(H dc,int exporting){
   Run*r=hist.runs+i;
   if(top+ROW_HEIGHT>LIST_TOP){
    roundBox(dc,24,top,848,65,SURFACE,i==s.winner?GOLD:!exporting&&i==expanded?OK:EDGE);
-   if(i==s.winner)goldStar(dc,81,top+40);
+   int rank=podium(&hist,i,s.full);
+   if(rank==1)goldStar(dc,81,top+40);
+   if(rank>1){
+    D medal=rank==2?0xead8ca:0x6694dc;
+    roundBox(dc,70,top+29,22,22,medal,medal);
+    label(dc,77,top+31,tiny,0x141414,rank==2?"2":"3");
+   }
    for(int j=0;j<3;j++)if(r->boss[j].result==2){
     label(dc,exporting?802:760,top+7,tiny,0x5279ff,T("ABATTU","KILL"));break;
    }
@@ -92,7 +119,12 @@ static void paintSummary(H dc,int exporting){
    label(dc,694,top+34,tiny,DIM,text);
   }
   top+=ROW_HEIGHT;
-  if(exporting||i==expanded){paintBosses(dc,r,top);top+=DETAIL_HEIGHT;}
+  if(exporting) {paintBosses(dc,r,top);top+=DETAIL_HEIGHT;}
+  else if(i==expanded){
+   int clip=SaveDC(dc);
+   if(clip){IntersectClipRect(dc,20,top,875,top+foldHeight);paintBosses(dc,r,top);RestoreDC(dc,clip);}
+   top+=foldHeight;
+  }
  }
  RestoreDC(dc,saved);
 }

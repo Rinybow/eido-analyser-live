@@ -1,6 +1,6 @@
 // Only subclass our own buttons. No global pointer or keyboard hooks.
-static H originals[50];
-static int hot,amount[50],slide[50];
+static H originals[56];
+static int hot,amount[56],slide[56];
 static int toggleValue(int i){
  switch(i){
  case 5:return autoHud;
@@ -31,15 +31,15 @@ static char *toggleLabel(int id){
  }
 }
 static void syncSwitches(void){
- for(int i=1;i<=49;i++)slide[i]=toggleValue(i)>0?12:0;
+ for(int i=1;i<=LAST_BUTTON;i++)slide[i]=toggleValue(i)>0?12:0;
 }
 static I hoverProc(H w,D msg,U wp,I lp){
- int i=1;while(i<=49&&buttons[i]!=w)i++;
- if(i>49||!originals[i])return DefWindowProcA(w,msg,wp,lp);
+ int i=1;while(i<=LAST_BUTTON&&buttons[i]!=w)i++;
+ if(i>LAST_BUTTON||!originals[i])return DefWindowProcA(w,msg,wp,lp);
  if(msg==512&&hot!=i){
   struct {D size,flags;H child;D time;} track={sizeof track,2,w,0};
-  if(TrackMouseEvent(&track)){hot=i;SetTimer(win,2,20,NULL);}
- }else if((msg==675||(msg==24&&!wp))&&hot==i){hot=0;SetTimer(win,2,20,NULL);}
+  if(TrackMouseEvent(&track)){hot=i;SetTimer(win,5,550,NULL);SetTimer(win,2,20,NULL);}
+ }else if((msg==675||(msg==24&&!wp))&&hot==i){hot=0;tip=0;KillTimer(win,5);InvalidateRect(win,NULL,0);SetTimer(win,2,20,NULL);}
  return CallWindowProcA(originals[i],w,msg,wp,lp);
 }
 static void animate(void){
@@ -47,7 +47,7 @@ static void animate(void){
  if(transition){
   transition--;moving=1;InvalidateRect(win,NULL,0);
  }
- for(int i=1;i<=49;i++){
+ for(int i=1;i<=LAST_BUTTON;i++){
   int goal=i==hot?6:0;
   int target=toggleValue(i)>0?12:0;
   if(slide[i]!=target){
@@ -100,6 +100,9 @@ static void glyph(H dc,W code,int x,int y,D ink){
 }
 static W actionIcon(int id){
  switch(id){
+ case MINI:return minimal?0xe740:0xe73f;
+ case COPY_IMAGE:return 0xe8c8;
+ case DEMO:return 0xe768;
  case 2:return 0xe710;
  case 3:return 0xe72a;
  case 4:return joining?0xe711:0xe8bb;

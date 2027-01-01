@@ -2,7 +2,7 @@
 #include "../timing.h"
 #include "tail.h"
 #include "net.h"
-static H win,hud,inst,box,buttons[50],font,big,mono;
+static H win,hud,inst,box,buttons[56],font,big,mono;
 static int local,english=1,placing,standby=1,saveRuns,theme,shown,autoHud=1,hunting,alpha=255,locked,view=-1,lastSeen,netok;
 static int showLast=1,showShrine=1,scaleIndex,online,state,rtt,pendingSummary;
 static char info[200];
@@ -36,6 +36,7 @@ static H tiny,medium;
 static U copied;
 static int syncUI;
 static int peerUI,retireUI,copiedId,compact=1,joining,canRead,showClock=1;
+#include "ui.h"
 #include "desktop.h"
 #include "history.h"
 #include "archive.h"
@@ -44,7 +45,7 @@ static int peerUI,retireUI,copiedId,compact=1,joining,canRead,showClock=1;
 #include "chrome.h"
 #include "panels.h"
 typedef struct {D type,id,item,action,flags;H child,dc;int r[4];U data;} DrawItem;
-static void button(DrawItem*b){
+static void drawButton(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
  // Each owner-drawn button receives its own DC. TextOut defaults to an opaque background.
  SetBkMode(b->dc,1);
@@ -99,13 +100,34 @@ static void button(DrawItem*b){
  DrawTextA(b->dc,caption(i),-1,r,1|4|32);
 }
 
+static void button(DrawItem*b){
+ if(zoom==100){drawButton(b);return;}
+ DrawItem logicalButton=*b;
+ int w=logical(b->r[2]),h=logical(b->r[3]);
+ if(w<1||h<1)return;
+ H dc=CreateCompatibleDC(b->dc),bmp=CreateCompatibleBitmap(b->dc,w,h);
+ if(dc&&bmp){
+  H old=SelectObject(dc,bmp);
+  logicalButton.dc=dc;logicalButton.r[2]=w;logicalButton.r[3]=h;
+  drawButton(&logicalButton);SetStretchBltMode(b->dc,4);
+  StretchBlt(b->dc,0,0,b->r[2],b->r[3],dc,0,0,w,h,0xcc0020);
+  SelectObject(dc,old);
+ }
+ if(bmp)DeleteObject(bmp);
+ if(dc)DeleteDC(dc);
+}
 static void paint(H w,H dc){
  SetBkMode(dc,1);backdrop(dc,1160,730);
  rect(dc,0,0,1160,35,SURFACE);rect(dc,0,35,1160,1,EDGE);
  DrawIconEx(dc,14,7,appIcon,21,21,0,NULL,3);
  label(dc,46,8,tiny,WHITE,"Eido Analyser");
  label(dc,151,8,tiny,DIM,VERSION);
- if(update==NEWER){
+ char*hint=toast?toast:update==NEWER?NULL:helpFor(tip);
+ if(hint){
+  int area[]={225,3,windowWidth()-199,32};
+  SelectObject(dc,tiny);SetTextColor(dc,toast?OK:WHITE);
+  DrawTextA(dc,hint,-1,area,32|4|0x8000|0x800);
+ }else if(update==NEWER){
   // The title-bar hit target opens Settings without starting a download.
   roundBox(dc,227,5,24,24,0x409aff,0x409aff);
   rect(dc,238,9,2,9,BASE);
@@ -151,9 +173,16 @@ static void paint(H w,H dc){
 }
 static void draw(H w){
  U ps[16];int r[4]={0};H target=BeginPaint(w,ps);
- GetClientRect(w,r);H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,r[2],r[3]);
+ GetClientRect(w,r);
+ int width=windowWidth(),height=designHeight();
+ H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,width,height);
  if(dc&&bmp){
-  H old=SelectObject(dc,bmp);paint(w,dc);SetViewportOrgEx(dc,0,0,NULL);BitBlt(target,0,0,r[2],r[3],dc,0,0,0xcc0020);SelectObject(dc,old);
+  H old=SelectObject(dc,bmp);
+  paint(w,dc);SetViewportOrgEx(dc,0,0,NULL);
+  for(int n=0;n<3;n++)stroke(dc,width-6,height-6-n*4,width-6-n*4,height-6,DIM);
+  if(zoom==100)BitBlt(target,0,0,width,height,dc,0,0,0xcc0020);
+  else {SetStretchBltMode(target,4);StretchBlt(target,0,0,r[2],r[3],dc,0,0,width,height,0xcc0020);}
+  SelectObject(dc,old);
  }else paint(w,target);
  if(bmp)DeleteObject(bmp);
  if(dc)DeleteDC(dc);
@@ -234,6 +263,7 @@ static void tick(void){
   ShowWindow(hud,shown?4:0);
  }
  if(hunting!=wasHunting){
+  if(hunting){demoStep=0;KillTimer(win,8);}
   hudDirty=1;
   if(mode==1&&!hunting&&fileState==1&&latestRun&&!latestRun->exit)snapshot();
   dirty=1;
@@ -317,8 +347,19 @@ static void action(int id){
  }
  if(id==31&&(!preferences||privacy)){
   if(ShellExecuteW(win,L("open"),L("https://github.com/Rinybow/eido-analyser-live"),NULL,NULL,1)<=32)
-   MessageBoxA(win,PROJECT_PAGE,"GitHub",16);
+   notifyUser(T("Ouverture de GitHub impossible","Could not open GitHub"));
   return;
+ }
+ if(id==MINI&&!preferences&&!joining&&compact){
+  minimal=!minimal;sizeWindow();controls();redraw();return;
+ }
+ if(id==COPY_IMAGE&&summary&&!preferences&&!compact&&hist.count){
+  notifyUser(copyNight()?T("Image copiée · Ctrl+V pour coller","Image copied · Paste with Ctrl+V"):T("Presse-papiers indisponible","Clipboard unavailable"));return;
+ }
+ if(id==DEMO&&mainSettings()&&!hunting){
+  demoStep=demoStep?0:1;
+  if(demoStep)SetTimer(win,8,265,NULL);else KillTimer(win,8);
+  controls();InvalidateRect(win,NULL,0);return;
  }
  if(id==49&&summary&&!compact&&hist.count&&!preferences){exportNight();return;}
  if(id==46&&mainSettings()){colorsOpen=!colorsOpen;controls();redraw();return;}
@@ -327,13 +368,13 @@ static void action(int id){
   if(id==47)tints[tintChoice]=defaults[tintChoice];else memcpy(tints,defaults,sizeof tints);
   refreshHex();saveColors();redraw();return;
  }
- if(id==18){colorsOpen=0;privacy=0;preferences=!preferences;advanced=preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
+ if(id==18){demoStep=0;KillTimer(win,8);colorsOpen=0;privacy=0;preferences=!preferences;advanced=preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
  if(id==15&&joining){SetFocus(box);SendMessageA(box,177,0,-1);SendMessageA(box,0x302,0,0);badCode=0;redraw();return;}
  if(id==3){
   if(mode||preferences||joining)return;
-  joining=1;badCode=0;controls();SetFocus(box);redraw();return;
+  joining=1;badCode=0;sizeWindow();controls();SetFocus(box);redraw();return;
  }
- if(id==4&&joining){joining=badCode=0;SetWindowTextA(box,"");controls();redraw();return;}
+ if(id==4&&joining){joining=badCode=0;SetWindowTextA(box,"");sizeWindow();controls();redraw();return;}
  if(id==21){if(!joining||mode)return;id=3;}
  int rotating=id==22&&mode==1&&!preferences;
  if(rotating)id=2;
@@ -344,7 +385,7 @@ static void action(int id){
    if((mode&&!rotating)||!netok||!canRead)return;
    if(BCryptGenRandom(NULL,rnd,16,2))return;
    for(int i=0;i<16;i++)sprintf(key+i*2,"%02x",(unsigned)rnd[i]);
-   if(!viewerCode(key,viewer)){MessageBoxA(win,T("Création impossible","Code creation failed"),"Eido Analyser",16);return;}
+   if(!viewerCode(key,viewer)){notifyUser(T("Création impossible","Code creation failed"));return;}
   }
   if(id==3){
    GetWindowTextA(box,key,128);
@@ -357,6 +398,7 @@ static void action(int id){
   }
   pendingSummary=summary=notice=0;state=0;if(id==4)logState(4);
   joining=badCode=0;
+  if(minimal)sizeWindow();
   if(id==4){
    SetTimer(win,1,fileState==2?16:250,NULL);
    if(!compact){compact=1;sizeWindow();}
@@ -427,23 +469,36 @@ static void action(int id){
  controls();tick();redraw();
 }
 static int updateHit(int x,int y){
- return update==NEWER&&x>=222&&x<440&&y>=0&&y<35;
+ return !toast&&update==NEWER&&x>=222&&x<440&&y>=0&&y<35;
 }
 static I proc(H w,D msg,U wp,I lp){
+ if(w==win&&win){
+  if(msg==513&&!themeOpen&&logical((short)lp)>=windowWidth()-21&&logical((short)(lp>>16))>=designHeight()-21){
+   resizing=1;SetCapture(win);return 0;
+  }
+  if(resizing&&msg==512){
+   int next=((short)lp+7)*100/windowWidth();
+   if(next<80)next=80;
+   if(next>150)next=150;
+   if(next!=zoom){zoom=next;refreshEditFont();sizeWindow();controls();InvalidateRect(win,NULL,0);}
+   return 0;
+  }
+  if(resizing&&(msg==514||msg==533)){resizing=0;if(msg==514)ReleaseCapture();return 0;}
+ }
  if(w==win&&themeOpen){
-  int x=(short)lp,y=(short)(lp>>16)-36;
+  int x=logical((short)lp),y=logical((short)(lp>>16))-36;
   int row=x>=228&&x<410&&y>=151&&y<151+35*THEME_COUNT?(y-151)/35:-1;
-  if(msg==512&&themeHover!=row){themeHover=row;InvalidateRect(win,NULL,0);return 0;}
+  if(msg==512&&themeHover!=row){themeHover=row;InvalidateRect(win,NULL,0);for(int i=1;i<=LAST_BUTTON;i++)if(buttons[i])InvalidateRect(buttons[i],NULL,0);return 0;}
   if(msg==513){chooseTheme(row);return 0;}
   if(msg==533||msg==31||(msg==6&&!(wp&65535))){chooseTheme(-1);return 0;}
  }
- if(w==win&&msg==513&&updateHit((short)lp,(short)(lp>>16))){
+ if(w==win&&msg==513&&updateHit(logical((short)lp),logical((short)(lp>>16)))){
   preferences=advanced=1;privacy=browsing=colorsOpen=0;
   sizeWindow();controls();redraw();
   SetFocus(buttons[digest[0]&&!mode&&!hunting&&fileState!=2?29:26]);return 0;
  }
  if(w==win&&hexBox){
-  int x=(short)lp,y=(short)(lp>>16)-36;
+  int x=logical((short)lp),y=logical((short)(lp>>16))-36;
   if(msg==273&&(H)lp==hexBox&&(wp>>16)==768&&!syncHex&&colorsOpen){
    char text[10];GetWindowTextA(hexBox,text,sizeof text);
    invalidHex=!readHex(text,&tints[tintChoice]);
@@ -462,7 +517,7 @@ static I proc(H w,D msg,U wp,I lp){
    if(msg==512&&pickerDrag>=0){pickColor(x,y);return 0;}
   }
   if(summary&&!compact&&!preferences&&!joining&&hist.count){
-   if(msg==522){scrollRuns(runScroll-(short)(wp>>16)*ROW_HEIGHT/120);InvalidateRect(win,NULL,0);return 0;}
+   if(msg==522){followRow=0;scrollRuns(runScroll-(short)(wp>>16)*ROW_HEIGHT/120);InvalidateRect(win,NULL,0);return 0;}
    if(msg==513){pressRun(x,y);return 0;}
    if(msg==512&&scrollDrag){trackRuns(y);return 0;}
   }
@@ -477,7 +532,7 @@ static I proc(H w,D msg,U wp,I lp){
  if((msg==0x133||msg==0x138)&&((H)lp==box||(H)lp==sourceBox||(H)lp==hexBox)){
   SetTextColor((H)wp,WHITE);SetBkColor((H)wp,0x1d1410);return (I)fieldBrush;
  }
- if(msg==43&&wp>0&&wp<=49&&lp&&((DrawItem*)lp)->id==wp){button((DrawItem*)lp);return 1;}
+ if(msg==43&&wp>0&&wp<=LAST_BUTTON&&lp&&((DrawItem*)lp)->id==wp){button((DrawItem*)lp);return 1;}
  if(msg==20)return 1;
  if(w==hud&&msg==132)return locked?-1:2;
  if(w==hud&&locked&&(msg==0xa1||msg==0x201||(msg==0x112&&(wp&0xfff0)==0xf010)))return 0;
@@ -485,21 +540,30 @@ static I proc(H w,D msg,U wp,I lp){
  if(w==win&&msg==132){
   int bounds[4];if(GetWindowRect(win,bounds)){
    int y=(short)(lp>>16)-bounds[1],x=(short)lp-bounds[0];
-   if(updateHit(x,y))return 1;
-   if(y>=0&&y<35&&x<bounds[2]-bounds[0]-88)return 2;
+   if(updateHit(logical(x),logical(y)))return 1;
+   if(y>=0&&y<px(35)&&x<bounds[2]-bounds[0]-px(88))return 2;
   }
  }
  if(w==win&&msg==0x8005){tick();return 0;}
  if(msg==275&&w==win){
   if(wp==4){KillTimer(win,4);tick();}
+  else if(wp==5){KillTimer(win,5);tip=hot;InvalidateRect(win,NULL,0);}
+  else if(wp==6)animateRow();
+  else if(wp==7){KillTimer(win,7);toast=NULL;InvalidateRect(win,NULL,0);}
+  else if(wp==8){
+   if(!mainSettings()||hunting||++demoStep>19){
+    KillTimer(win,8);demoStep=0;SetWindowTextA(buttons[DEMO],caption(DEMO));
+   }
+   InvalidateRect(win,NULL,0);
+  }
   else if(wp==2)animate();
   else if(wp==3){
    if(!shown||!reveal||GetTickCount64()-reveal>=140){reveal=0;KillTimer(win,3);}
    if(shown)renderHud();
-  }else if(wp==1){retireBackup();tick();}
+  }else if(wp==1){retireBackup();tick();if(!hidden&&!preferences&&!hunting&&mode==2&&state!=1)InvalidateRect(win,NULL,0);}
   return 0;
  }
- if(w==win&&msg==273&&wp>0&&wp<=49&&lp&&(H)lp==buttons[wp]){action((int)wp);return 0;}
+ if(w==win&&msg==273&&wp>0&&wp<=LAST_BUTTON&&lp&&(H)lp==buttons[wp]){action((int)wp);return 0;}
  return DefWindowProcA(w,msg,wp,lp);
 }
 static void btn(int id,int x,int y,int width){
@@ -536,7 +600,7 @@ static __attribute__((noinline)) void runApp(void){
  wake=CreateEventA(NULL,0,0,NULL);
  H thread=wake?CreateThread(NULL,0,worker,NULL,0,NULL):NULL;
  if(thread){netok=1;CloseHandle(thread);}
- for(int i=1;i<=49;i++)btn(i,0,0,10);
+ for(int i=1;i<=LAST_BUTTON;i++)if(i<50||i>=MINI)btn(i,0,0,10);
  D dark=1;DwmSetWindowAttribute(win,20,&dark,sizeof dark);
  fieldBrush=CreateSolidBrush(0x1d1410);
  sourceBox=CreateWindowExA(0,"EDIT","",0x40010880,0,0,10,30,win,(H)51,inst,NULL);

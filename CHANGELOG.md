@@ -2,6 +2,15 @@
 
 ## 0.16
 
+**Interface redesign · Same in-game overlay**
+
+- Resize the window from the bottom-right corner or switch to Compact mode. Hover over controls for tips in English or French.
+- Check EE.log status at a glance and see connection progress in the app. Short messages replace pop-up errors.
+- Preview themes on hover before choosing one. Play a simulated timing sequence in Settings without affecting a live hunt.
+- Compare runs with a consistency graph, podium markers, highlighted best splits and distinct Eidolon silhouettes. Tricaps and Teralyst-only runs are ranked separately by night type.
+- Expand runs smoothly or copy the full recap as an image to paste into Discord. No automatic uploads.
+- The update keeps your language, theme, overlay position, size, opacity, lock and custom colors.
+
 - Choose from 11 themes in the new dropdown. Midnight, Amethyst, Sakura, Arctic, Crimson and OLED join the original palettes, with a refreshed black-and-gold Orokin.
 - Your theme is saved locally and carries over to the night PNG. Custom overlay colors stay separate.
 - A new crescent and Eidolon icon, subtle gradients, rounded cards, button icons and short menu transitions refresh the dashboard.

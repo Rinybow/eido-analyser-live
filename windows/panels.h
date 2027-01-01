@@ -54,6 +54,9 @@ static char *caption(int id){
  case 46:return colorsOpen?T("Général","General"):T("Couleurs","Colors");
  case 47:return T("Couleur par défaut","Reset color");
  case 48:return T("Tout réinitialiser","Reset all colors");
+ case MINI:return minimal?T("Agrandir","Expand"):T("Compact","Compact");
+ case COPY_IMAGE:return T("Copier l’image","Copy image");
+ case DEMO:return demoStep?T("Arrêter","Stop"):T("Démo","Demo");
  case 49:return T("Exporter en PNG","Export PNG");
  case 45:return T("Actualiser","Refresh");
  case 18:return browsing?T("Retour","Back"):preferences?T("Terminé","Done"):available()&&!mode&&!hunting?T("Mise à jour","Update"):T("Réglages","Settings");
@@ -67,17 +70,19 @@ static int left(void){return preferences||compact?28:112;}
 static void place(int id,int x,int y,int width){
  H b=id?buttons[id]:box;
  if(id)SetWindowTextA(b,caption(id));
- SetWindowPos(b,NULL,x,y+36,width,id?40:32,0x54);
+ layout(b,x,y+36,width,id?40:32);
  InvalidateRect(b,NULL,0);
 }
 static int mainSettings(void){return preferences&&!privacy&&!browsing;}
 static int windowWidth(void){return mainSettings()?1150:preferences||compact?738:912;}
+static int smallHome(void){return minimal&&!preferences&&compact&&!joining;}
+static int designHeight(void){return preferences?620:smallHome()?306:compact?428:706;}
 static void controls(void){
  int l=left();
  for(int i=1;i<=32;i++)ShowWindow(buttons[i],0);
  int width=windowWidth();
- for(int i=33;i<=34;i++)SetWindowPos(buttons[i],NULL,width-44*(35-i),0,44,35,0x54);
- for(int i=35;i<=49;i++)ShowWindow(buttons[i],0);
+ for(int i=33;i<=34;i++)layout(buttons[i],width-44*(35-i),0,44,35);
+ for(int i=35;i<=LAST_BUTTON;i++)if(buttons[i])ShowWindow(buttons[i],0);
  ShowWindow(hexBox,0);ShowWindow(box,0);ShowWindow(sourceBox,0);
  if(preferences){
   if(browsing){
@@ -90,9 +95,10 @@ static void controls(void){
   }
   if(privacy){
    place(32,26,22,126);place(18,568,22,126);
-   SetWindowPos(sourceBox,NULL,42,183,638,30,0x54);
+   layout(sourceBox,42,183,638,30);
    place(31,477,501,204);return;
   }
+  if(!themeOpen&&!hunting)place(DEMO,510,22,mode?94:140);
   place(46,318,22,184);place(30,718,22,248);place(18,978,22,126);
   place(6,36,103,182);place(7,228,103,182);
   place(5,36,151,182);place(38,228,151,182);
@@ -106,9 +112,9 @@ static void controls(void){
   }
   EnableWindow(buttons[38],autoHud);
   EnableWindow(buttons[8],!hunting&&!locked);EnableWindow(buttons[20],!locked);EnableWindow(buttons[13],!placing);
-  if(mode)place(16,525,22,180);
+  if(mode)place(16,609,22,106);
   if(colorsOpen){
-   refreshHex();ShowWindow(hexBox,5);place(47,456,486,212);place(48,680,486,240);return;
+   refreshHex();layout(hexBox,522,458,96,24);place(47,456,486,212);place(48,680,486,240);return;
   }
    place(23,452,150,194);place(24,674,150,194);place(25,896,150,194);
    place(37,452,270,175);place(35,636,270,170);place(36,815,270,148);place(42,972,270,120);
@@ -123,11 +129,12 @@ static void controls(void){
   return;
  }
  SetWindowTextA(buttons[31],caption(31));
- SetWindowPos(buttons[31],NULL,width-192,2,94,31,0x54);
+ layout(buttons[31],width-192,2,94,31);
  if(!compact&&summary&&hist.count&&!joining){
-  place(49,568,56,180);place(27,758,56,114);return;
+  place(COPY_IMAGE,442,56,155);place(49,603,56,150);place(27,758,56,114);return;
  }
- place(18,l+540,25,126);
+ if(compact&&!joining)place(MINI,l+540,6,126);
+ place(18,l+540,compact&&!joining?49:25,126);
  if(joining){
   place(0,l+22,147,455);place(15,l+494,143,156);
   place(4,l+16,219,192);place(21,l+224,219,426);
@@ -135,7 +142,10 @@ static void controls(void){
   if(!mode){place(2,l+16,155,310);place(3,l+338,155,312);}
   else if(mode==1){place(0,l+22,140,455);place(14,l+494,136,156);place(22,l+16,213,196);place(4,l+454,213,196);}
   else place(4,l+454,213,196);
-  if(hist.count||!compact)place(17,compact?l+465:573,compact?296:603,compact?201:105);
+  if(hist.count||!compact){
+   if(smallHome())place(17,l+224,213,218);
+   else place(17,compact?l+465:573,compact?296:603,compact?201:105);
+  }
  }
  if(!joining&&!compact&&hist.count)place(27,686,603,186);
  if(!joining&&!compact&&!summary&&hist.count>1)for(int i=9;i<=11;i++)place(i,24+(i-9)*52,603,i==11?112:43);
@@ -144,7 +154,7 @@ static void controls(void){
  EnableWindow(buttons[10],view>=0&&view<hist.count-1);
 }
 static void sizeWindow(void){
- int width=windowWidth(),height=preferences?620:compact?428:706;
+ int width=px(windowWidth()),height=px(designHeight());
  int bounds[4],monitor[10]={40};
  if(GetWindowRect(win,bounds)&&GetMonitorInfoW(MonitorFromRect(bounds,2),monitor)){
   int x=bounds[0],y=bounds[1];
@@ -186,6 +196,13 @@ static void paintPreferences(H dc){
  roundBox(dc,22,405,402,152,SURFACE,EDGE);
  panelText(dc,38,413,placing?T("Déplace puis valide","Drag, then save"):T("Aperçu de l'overlay","Overlay preview"));
  drawOverlay(dc);
+ if(demoStep&&!hunting){
+  int stage=demoStep/2;
+  if(stage<1)rect(dc,40,465,361,24,SURFACE);
+  if(stage<7)rect(dc,225,465,176,24,SURFACE);
+  if(stage<6)rect(dc,40+71*(stage>1?stage-1:0),490,362-71*(stage>1?stage-1:0),26,SURFACE);
+  if(stage<6)rect(dc,40,516,362,28,SURFACE);
+ }
  if(themeOpen){
   roundBox(dc,224,146,190,396,BASE,EDGE);
   for(int i=0;i<THEME_COUNT;i++){
@@ -255,7 +272,13 @@ static void paintPreferences(H dc){
  }
 }
 static void sessionPanel(H dc,int l){
- DrawIconEx(dc,l,15,appIcon,36,36,0,NULL,3);label(dc,l+44,16,big,WHITE,"Eido Analyser");label(dc,l,54,font,mode&&state!=1?GOLD:DIM,info);
+ DrawIconEx(dc,l,15,appIcon,36,36,0,NULL,3);label(dc,l+44,16,big,WHITE,"Eido Analyser");label(dc,l+16,54,font,mode&&state!=1?GOLD:DIM,info);
+ D health=mode==2?(syncUI==1?0xace765:GOLD):fileState==1&&local?0xace765:fileState==2?GOLD:0x5279ff;
+ roundBox(dc,l,61,9,9,health,health);
+ if(mode==2&&state!=1&&!hunting){
+  int dot=(int)(GetTickCount64()/300%3);
+  for(int k=0;k<3;k++)roundBox(dc,l+229+k*9,61,6,6,k==dot?OK:EDGE,EDGE);
+ }
  D c=phase.day?GOLD:OK;
  label(dc,l+278,20,tiny,c,phase.day?T("NUIT DANS","NIGHT IN"):T("JOUR DANS","DAWN IN"));
  label(dc,l+415,17,mono,WHITE,countdown);
@@ -268,7 +291,7 @@ static void sessionPanel(H dc,int l){
  char cycleLabel[80];
  sprintf(cycleLabel,"Cetus  /  %s  ·  %s",phase.day?T("Jour","Day"):T("Nuit","Night"),phase.observed?"EE.log":T("Estimation","Estimate"));
  panelText(dc,l+278,61,cycleLabel);
- roundBox(dc,l,92,666,184,SURFACE,mix(EDGE,OK,transition));
+ roundBox(dc,l,92,666,smallHome()?170:184,SURFACE,mix(EDGE,OK,transition));
  roundBox(dc,l+16,92,64+transition*6,3,OK,OK);
  if(joining||mode==1)roundBox(dc,l+12,joining?143:136,470,40,0x1d1410,copiedId==14?OK:EDGE);
  if(joining){
@@ -282,6 +305,7 @@ static void sessionPanel(H dc,int l){
   label(dc,l+16,108,medium,WHITE,mode==2?T("Session partagée","Shared session"):retireUI==1?T("Solo · Révocation...","Solo · Revoking code..."):retireUI<0?T("Solo · Expiration sous 13 s après le dernier envoi","Solo · Expires within 13 s of last upload"):T("Solo automatique","Automatic solo"));
   if(!mode){
 
+   if(smallHome())return;
    panelText(dc,l+16,211,T("Créer une session partage les temps et résultats sur 50 min (16 runs max.) via le relais.","Creating a session shares up to 16 runs of timings and results over 50 minutes via the relay."));
    panelText(dc,l+16,235,T("Toute personne avec le code peut les voir. Aucun pseudo ni ligne du journal.","Anyone with the code can view them. No names or raw log lines."));
   }else{
@@ -293,6 +317,7 @@ static void sessionPanel(H dc,int l){
    panelText(dc,l+16,179,T("Quitter la session réactive le mode solo.","Leave the session to resume automatic solo."));
   }
  }
+ if(smallHome())return;
  if(phase.day&&notice&&compact&&!joining){
   label(dc,l,298,font,notice==1?OK:GOLD,notice==1?T("Connexion rétablie","Connection restored"):T("Connexion perdue · Nouvelle tentative...","Disconnected · Retrying..."));
  }else if(compact){
@@ -304,6 +329,7 @@ static void sessionPanel(H dc,int l){
 
  }
 }
+#include "recap.h"
 static void paintBosses(H dc,Run*r,int top){
  char s[400];
   label(dc,34,top,tiny,DIM,"EIDOLON");label(dc,178,top,tiny,GOLD,"WATER LIMB");
@@ -312,14 +338,14 @@ static void paintBosses(H dc,Run*r,int top){
   for(int j=0;j<3;j++){
    Boss*b=r->boss+j;int y=top+23+j*75;
    rect(dc,24,y,848,68,PANEL);rect(dc,24,y,3,68,b->spawn?(b->result==2?0x5279ff:b->result?OK:GOLD):PANEL);
-   label(dc,35,y+9,font,WHITE,name(j));label(dc,35,y+37,tiny,b->result==2?0x5279ff:DIM,b->spawn?(r->exit&&!b->result?T("Inachevé","Unfinished"):result(b->result)):"--");
-   label(dc,178,y+8,mono,GOLD,fmt(water(b)));
-   for(int k=1;k<(j?6:4);k++){int x=limb(b,k);label(dc,271+(k-1)*87,y+8,mono,x==NONE?DIM:x<=100?OK:GOLD,fmt(x));}
-   label(dc,735,y+8,mono,WHITE,fmt(cap(b,j,1)));
-   sprintf(s,"%s  %s",T("Dernière partie","Last limb time"),fmt(lastLimbTime(r,j)));label(dc,178,y+37,tiny,DIM,s);
+   silhouette(dc,44,y+32,j);label(dc,62,y+9,font,WHITE,name(j));label(dc,62,y+37,tiny,b->result==2?0x5279ff:DIM,b->spawn?(r->exit&&!b->result?T("Inachevé","Unfinished"):result(b->result)):"--");
+   splitText(dc,r,j,0,178,y+8,GOLD);
+   for(int k=1;k<(j?6:4);k++){int x=limb(b,k);splitText(dc,r,j,k,271+(k-1)*87,y+8,x==NONE?DIM:WHITE);}
+   splitText(dc,r,j,6,735,y+8,WHITE);
+   sprintf(s,"%s  %s",T("Dernière partie","Last limb time"),fmt(lastLimbTime(r,j)));label(dc,178,y+37,tiny,fastestSplit(&hist,r,j,7)?OK:DIM,s);
    if(j&&b->shrine){
     sprintf(s,"%s  %s     %s",T("Autel","Shrine"),fmt(shrineTime(r,j)),T("Éclats","Shards"));
-    label(dc,386,y+37,tiny,DIM,s);
+    label(dc,386,y+37,tiny,fastestSplit(&hist,r,j,8)?OK:DIM,s);
     for(int k=0;k<4;k++)if(b->shards[k])label(dc,595+65*k,y+37,tiny,WHITE,fmt(b->shards[k]-(k?b->shards[k-1]:b->shrine)));
    }
   }

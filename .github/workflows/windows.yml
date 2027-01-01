@@ -71,6 +71,7 @@ jobs:
             [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string cls,string title);
             [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr w,int id);
             [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr w,uint msg,IntPtr wp,IntPtr lp);
+            [DllImport("user32.dll")] public static extern bool IsClipboardFormatAvailable(uint fmt);
             [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w);
             [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr w,uint msg,IntPtr wp,System.Text.StringBuilder text);
             public static string Text(IntPtr w,int id){
@@ -103,6 +104,14 @@ jobs:
             if ($p.HasExited -or !$p.Responding -or !$window -or ![UI]::IsWindowVisible($hud)) { throw 'Automatic solo overlay' }
             if ([UI]::Text($window,18) -ne 'Settings') { throw 'Default locale' }
             if ([UI]::IsWindowVisible([UI]::GetDlgItem($window,1))) { throw "Upload visible in solo" }
+            [UI]::SendMessage([UI]::GetDlgItem($window,53),245,0,0) | Out-Null
+            if ([UI]::Text($window,53) -ne 'Expand') { throw 'Compact mode' }
+            [UI]::SendMessage([UI]::GetDlgItem($window,53),245,0,0) | Out-Null
+            [UI]::SendMessage($window,513,1,(420*65536+731)) | Out-Null
+            [UI]::SendMessage($window,512,1,(465*65536+805)) | Out-Null
+            if ([UI]::Width($window) -le 738) { throw 'Resize failed' }
+            [UI]::SendMessage($window,512,1,(420*65536+731)) | Out-Null
+            [UI]::SendMessage($window,514,0,(420*65536+731)) | Out-Null
             $themeIndex = 0
             foreach ($id in 18,7,7,6,6,19,19,30,32,23,23,24,24,25,25,30,32,18,3,21,4,17,27,27,17,18,5,5,18) {
               $button = [UI]::GetDlgItem($window,$id)
@@ -206,6 +215,12 @@ jobs:
                 [UI]::SendMessage($w,513,1,((200+35*$idx)*65536+280)) | Out-Null
                 if ([UI]::Text($w,7) -ne $names[$idx]) { throw "Dropdown failed for $idx" }
               }
+              ClickControl $w 55
+              if ([UI]::Text($w,55) -ne 'Stop') { throw 'Settings demo' }
+              ClickControl $w 55
+              ClickControl $w 6
+              if ([UI]::Text($w,55) -ne 'Démo') { throw 'French demo' }
+              ClickControl $w 6
               Write-Host 'All eleven theme choices verified'
               Write-Host 'Switch pixels, startup notification and GitHub shortcut verified'
               [UI]::SendMessage([UI]::GetDlgItem($w,46),245,0,0) | Out-Null
@@ -264,7 +279,7 @@ jobs:
               }
               foreach ($id in 17,27) { [UI]::SendMessage([UI]::GetDlgItem($w,$id),245,0,0) | Out-Null }
               if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,49))) { throw 'Night summary missing' }
-              [UI]::SendMessage($w,513,1,(201*65536+150)) | Out-Null
+              [UI]::SendMessage($w,513,1,(257*65536+150)) | Out-Null
               [UI]::SendMessage($w,522,(-120*65536),0) | Out-Null
               [UI]::SendMessage([UI]::GetDlgItem($w,49),245,0,0) | Out-Null
               Add-Type -AssemblyName System.Drawing
@@ -272,9 +287,12 @@ jobs:
               try {
                 if ($png.GetPixel(5,70).ToArgb() -ne [Drawing.Color]::White.ToArgb() -or $png.GetPixel(5,5).R -ne 9) { throw 'OLED PNG theme missing' }
                 Write-Host 'OLED PNG background and accent verified'
-                if ($png.Width -ne 896 -or $png.Height -ne (233+8*329)) { throw 'Incomplete PNG' }
-                if ($png.GetPixel(26, (217+7*329+71+35)).ToArgb() -eq $png.GetPixel(0,0).ToArgb()) { throw 'Blank last run' }
+                if ($png.Width -ne 896 -or $png.Height -ne (289+8*329)) { throw 'Incomplete PNG' }
+                if ($png.GetPixel(26, (273+7*329+71+35)).ToArgb() -eq $png.GetPixel(0,0).ToArgb()) { throw 'Blank last run' }
               } finally { $png.Dispose() }
+              ClickControl $w 54
+              if (![UI]::IsClipboardFormatAvailable(8)) { throw 'Clipboard recap failed' }
+              Write-Host 'Clipboard image verified'
               Write-Host 'Eight runs exported with expanded details'
               foreach ($id in 27,17) { [UI]::SendMessage([UI]::GetDlgItem($w,$id),245,0,0) | Out-Null }
               if (@(Get-ChildItem $folder -Filter '*.csv').Count -ne 8) { throw 'CSV archives missing' }
@@ -295,6 +313,10 @@ jobs:
                 [UI]::SendMessage($older,245,0,0) | Out-Null
               }
               if ([UI]::IsWindowEnabled($older)) { throw 'Extra archived run' }
+              $beforeSettings = @{}
+              foreach ($key in 'TimingColors','Options') {
+                $beforeSettings[$key]=[Convert]::ToBase64String((Get-ItemPropertyValue 'HKCU:\Software\EidoAnalyser' $key))
+              }
               foreach ($id in 18,26,29) {
                 $b = [UI]::GetDlgItem($w,$id)
                 if (![UI]::IsWindowVisible($b) -or ![UI]::IsWindowEnabled($b)) { throw "Missing updater control $id" }
@@ -314,6 +336,10 @@ jobs:
               foreach ($id in 18,46) { [UI]::SendMessage([UI]::GetDlgItem($newWindow,$id),245,0,0) | Out-Null }
               if ([UI]::Text($newWindow,7) -ne 'OLED') { throw 'Theme lost on restart' }
               if ([UI]::Text($newWindow,52) -ne '#00FF00') { throw 'Lost overlay colors' }
+              foreach ($key in 'TimingColors','Options') {
+                $after=[Convert]::ToBase64String((Get-ItemPropertyValue 'HKCU:\Software\EidoAnalyser' $key))
+                if ($after -ne $beforeSettings[$key]) { throw "Changed $key during upgrade" }
+              }
               Write-Host 'Palette preference survived restart'
               [UI]::SendMessage($newWindow,16,0,0) | Out-Null
             } finally { if (!$test.HasExited) { $test.CloseMainWindow() | Out-Null } }

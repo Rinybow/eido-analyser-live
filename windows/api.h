@@ -175,3 +175,6 @@ API(kernel32,int,lstrcmpW,W*,W*);
 API(kernel32,D,GetProcessId,H);
 API(kernel32,int,SetHandleInformation,H,D,D);
 API(gdi32,int,SetDIBitsToDevice,H,int,int,D,D,int,int,D,D,H,H,D);
+API(gdi32,int,StretchBlt,H,int,int,int,int,H,int,int,int,int,D);
+API(gdi32,int,SetStretchBltMode,H,int);
+API(gdi32,int,GetDIBits,H,H,D,D,H,H,D);

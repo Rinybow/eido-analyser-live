@@ -11,6 +11,7 @@ int main(void){
   r->boss[0].result=k==0?2:1;r->boss[0].end=100-k;
  }
  Summary check=summarize(&night);
+ if(podium(&night,2,0)!=1||podium(&night,1,0)!=2||podium(&night,0,0))return 87;
  if(check.kills!=1||check.winner!=2)return 84;
  Run*trio=night.runs+1;
  for(int k=0;k<3;k++){

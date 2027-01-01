@@ -1,4 +1,3 @@
-static H hexBox;
 static int colorsOpen,tintChoice=WATER,pickerDrag=-1,syncHex,invalidHex;
 static void loadColors(void){
  D data[COLOR_COUNT],size=sizeof data;

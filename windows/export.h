@@ -55,9 +55,30 @@ static void exportNight(void){
   if(GetSaveFileNameW(&dialog)){
    int n=0;while(pathOut[n])n++;
    if(n>=4&&pathOut[n-4]=='.'&&(pathOut[n-3]|32)=='p'&&(pathOut[n-2]|32)=='n'&&(pathOut[n-1]|32)=='g')
-    ok=savePng(bitmap,pathOut);
+    {ok=savePng(bitmap,pathOut);if(ok)notifyUser(T("Bilan PNG enregistré","Night PNG saved"));}
   }else ok=!CommDlgExtendedError();
   DeleteObject(bitmap);
  }
- if(!ok)MessageBoxA(win,T("Export impossible. Choisis un fichier .png accessible.","Export failed. Choose a writable .png file."),"Eido Analyser",48);
+ if(!ok)notifyUser(T("Export impossible · Vérifie le dossier","Export failed · Check folder access"));
+}
+// Standard CF_DIB works with image editors and chat apps without a temporary file.
+static int copyNight(void){
+ int height=72+LIST_TOP+16+(hist.count-firstRun(&hist))*(ROW_HEIGHT+DETAIL_HEIGHT);
+ H bmp=nightBitmap();if(!bmp)return 0;
+ H dc=GetDC(win),mem=GlobalAlloc(2,40+896*4*height);
+ D*data=mem?GlobalLock(mem):NULL;
+ int ok=0;
+ if(data){
+  D header[10]={40,896,(D)height,0x200001,0};
+  memcpy(data,header,40);
+  int lines=dc?GetDIBits(dc,bmp,0,height,data+10,data,0):0;
+  GlobalUnlock(mem);
+  if(lines==height&&OpenClipboard(win)){
+   ok=EmptyClipboard()&&SetClipboardData(8,mem)!=NULL;
+   CloseClipboard();
+  }
+ }
+ if(!ok&&mem)GlobalFree(mem);
+ if(dc)ReleaseDC(win,dc);
+ DeleteObject(bmp);return ok;
 }
