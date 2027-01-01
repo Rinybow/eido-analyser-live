@@ -148,7 +148,7 @@ static void controls(void){
    return;
   }
   if(!themeOpen&&!hunting)place(DEMO,510,22,mode?94:140);
-  place(46,318,22,184);place(18,978,22,126);
+  place(46,318,22,184);place(18,980,22,126);
   place(5,36,151,182);place(38,228,151,182);
   place(19,36,199,182);place(13,228,199,182);
   place(40,36,247,182);place(41,228,247,182);
@@ -164,7 +164,7 @@ static void controls(void){
     SetWindowTextA(buttons[i],caption(i));
     layout(buttons[i],pageX()+444,pageY()+96+(i-23)*50,654,50);
    }
-   place(37,452,299,175);place(35,636,299,170);place(36,815,299,148);place(42,972,299,120);
+   place(37,452,307,175);place(35,636,307,170);place(36,815,307,148);place(42,972,307,120);
    EnableWindow(buttons[42],folder[0]!=0);
    EnableWindow(buttons[36],folder[0]!=0);
    place(26,452,451,231);place(28,691,451,203);
@@ -215,7 +215,7 @@ static void sizeWindow(void){
   if(scale>fitX)scale=fitX;
   if(scale>fitY)scale=fitY;
   if(scale<55)scale=55;
-  if(zoom==scale&&bounds[2]-x==px(width)&&bounds[3]-y==px(height))return;
+  if(!resizing&&zoom==scale&&x>=monitor[5]&&y>=monitor[6]&&bounds[2]<=monitor[7]&&bounds[3]<=monitor[8]&&bounds[2]-x==px(width)&&bounds[3]-y==px(height))return;
   if(zoom!=scale){zoom=scale;refreshEditFont();}
   width=px(width);height=px(height);
   if(x+width>monitor[7])x=monitor[7]-width;
@@ -271,26 +271,26 @@ static void paintPreferences(H dc){
  SetViewportOrgEx(dc,px(pageX()+410),px(pageY()),NULL);
  {
   roundBox(dc,26,91,670,160,SURFACE,EDGE);
-  roundBox(dc,26,256,670,134,SURFACE,EDGE);
-  label(dc,42,260,font,WHITE,T("Sauvegarde des runs · Solo et hôte","Run backups · Solo and host"));
-  panelText(dc,42,278,T("Un CSV par extraction · Timings et résultats uniquement.","One CSV per extraction · Timings and results only."));
+  roundBox(dc,26,260,670,136,SURFACE,EDGE);
+  label(dc,42,266,buttonText,WHITE,T("Sauvegarde des runs · Solo et hôte","Run backups · Solo and host"));
+  panelText(dc,42,285,T("Un CSV par extraction · Timings et résultats uniquement.","One CSV per extraction · Timings and results only."));
   if(folder[0]){
-   int r[]={42,344,680,364};SelectObject(dc,tiny);SetTextColor(dc,DIM);
+   int r[]={42,350,680,369};SelectObject(dc,tiny);SetTextColor(dc,DIM);
    DrawTextW(dc,folder,-1,r,32|0x800|0x4000);
   }
-  if(archiveResult)panelText(dc,42,366,archiveResult<0?T("Dossier inaccessible ou chemin trop long.","Folder unavailable or path too long."):T("Run enregistrée dans le dossier choisi.","Run saved in the selected folder."));
+  if(archiveResult)panelText(dc,42,371,archiveResult<0?T("Dossier inaccessible ou chemin trop long.","Folder unavailable or path too long."):T("Run enregistrée dans le dossier choisi.","Run saved in the selected folder."));
   else if(diagnostics){
    int x=42;
    for(int i=7;i>=0;i--){
     D e=(events>>(i*4))&15;if(!e)continue;
-    label(dc,x,366,tiny,e==1?OK:GOLD,e==1?T("En ligne","Online"):e==2?T("Hors ligne","Offline"):e==3?T("Essai","Retry"):T("Arrêt","Stop"));x+=78;
+    label(dc,x,371,tiny,e==1?OK:GOLD,e==1?T("En ligne","Online"):e==2?T("Hors ligne","Offline"):e==3?T("Essai","Retry"):T("Arrêt","Stop"));x+=78;
    }
-  }else panelText(dc,42,366,T("Historique de connexion temporaire, effacé à la fermeture.","Connection history is cleared on exit."));
-  roundBox(dc,26,397,670,160,SURFACE,EDGE);
-  label(dc,42,414,font,WHITE,T("Installée · " VERSION,"Installed · " VERSION));
+  }else panelText(dc,42,371,saveRuns?T("Sauvegarde locale activée.","Local backups enabled."):T("Sauvegarde locale désactivée.","Local backups disabled."));
+  roundBox(dc,26,405,670,152,SURFACE,EDGE);
+  label(dc,42,417,buttonText,WHITE,T("Installée · " VERSION,"Installed · " VERSION));
   char lineText[96];
   sprintf(lineText,"GitHub   %s",update==CHECKING||update==UNAVAILABLE||update==IDLE?"--":latest);
-  label(dc,350,414,font,available()?GOLD:WHITE,lineText);
+  label(dc,350,417,buttonText,available()?GOLD:WHITE,lineText);
   char*statusText=T("Vérifie si une nouvelle version est disponible sur GitHub.","Check GitHub manually or on startup.");
   switch(update){
    case CHECKING:statusText=T("Recherche sur GitHub...","Checking GitHub...");break;

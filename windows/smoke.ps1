@@ -55,17 +55,17 @@ try {
   $width=[UI]::Width($window)
   $height=[UI]::Height($window)
   [UI]::SendMessage($window,513,1,(($height-6)*65536+$width-6)) | Out-Null
-  [UI]::SendMessage($window,512,1,(560*65536+1054)) | Out-Null
-  [UI]::SendMessage($window,514,0,(560*65536+1054)) | Out-Null
-  if ([UI]::Width($window) -ge $width) { throw 'Resize failed' }
+  [UI]::SendMessage($window,512,1,(453*65536+855)) | Out-Null
+  [UI]::SendMessage($window,514,0,(453*65536+855)) | Out-Null
+  if ([UI]::Width($window) -ge $width) { throw "Resize failed $width x $height to $([UI]::Width($window))" }
   foreach ($pass in 1,2) {
     $bounds=[UI]::Bounds($window)
-    $home=[UI]::Bounds([UI]::GetDlgItem($window,56))
+    $homeBounds=[UI]::Bounds([UI]::GetDlgItem($window,56))
     foreach ($id in 17,59,58,46,46,30,32,56,3,4) {
       $button=[UI]::GetDlgItem($window,$id)
       if (![UI]::IsWindowVisible($button)) { throw "Tab missing $id" }
       [UI]::SendMessage($button,245,0,0) | Out-Null
-      if ([UI]::Bounds($window) -ne $bounds -or [UI]::Bounds([UI]::GetDlgItem($window,56)) -ne $home) { throw "Window or sidebar moved on $id" }
+      if ([UI]::Bounds($window) -ne $bounds -or [UI]::Bounds([UI]::GetDlgItem($window,56)) -ne $homeBounds) { throw "Window or sidebar moved on $id" }
     }
     if ($pass -eq 1) {
       $x=[UI]::Width($window)-6

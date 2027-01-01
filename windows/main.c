@@ -88,9 +88,9 @@ static void drawButton(DrawItem*b){
   char*details[]={T("Afficher les résultats au lever du jour.","Show hunt results at dawn."),T("Garder l’application active en arrière-plan.","Keep the app running in the background."),T("Effacer les événements à la fermeture.","Clear connection events on exit.")};
   int x=w-54,step=slide[i];
   rect(b->dc,0,0,w,h,mix(SURFACE,PANEL,amount[i]));
-  label(b->dc,10,3,font,WHITE,title[i-23]);
-  label(b->dc,10,25,tiny,DIM,details[i-23]);
-  if(i<25)rect(b->dc,10,h-1,w-24,1,EDGE);
+  label(b->dc,8,3,buttonText,WHITE,title[i-23]);
+  label(b->dc,8,25,tiny,DIM,details[i-23]);
+  if(i<25)rect(b->dc,8,h-1,w-20,1,EDGE);
   roundBox(b->dc,x,14,39,20,mix(EDGE,OK,step),focused?OK:EDGE);
   roundBox(b->dc,x+3+(step*18+6)/12,17,14,14,mix(WHITE,BASE,step),WHITE);
   return;
@@ -571,7 +571,7 @@ static I proc(H w,D msg,U wp,I lp){
   }
   if(resizing&&msg==512&&(wp&1)){
    int next=((short)lp+7)*100/windowWidth();
-   if(next<80)next=80;
+   if(next<65)next=65;
    if(next>150)next=150;
    if(next!=preferredZoom){preferredZoom=next;sizeWindow();resizeChildren();}
    return 0;

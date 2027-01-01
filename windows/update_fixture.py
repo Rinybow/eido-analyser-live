@@ -43,8 +43,8 @@ static void verifyLabels(H target){
  if(!dc||!bmp)ExitProcess(74);
  H old=SelectObject(dc,bmp);
  int originalZoom=zoom;
- int scales[]={80,83,100,113,125,147,150};
- for(int n=0;n<7;n++){
+ int scales[]={65,77,80,83,100,113,125,147,150};
+ for(int n=0;n<9;n++){
   zoom=scales[n];
   int w=px(156),h=px(36);
   rect(dc,0,0,w,h,0xffffff);
