@@ -88,6 +88,8 @@ static int windowWidth(void){return rail()+(mainSettings()?1150:preferences||com
 static int designHeight(void){return preferences?620:smallHome()?306:compact?428:706;}
 static void controls(void){
  placed=0;
+ EnableWindow(buttons[9],hist.count>1&&view!=0);
+ EnableWindow(buttons[10],view>=0&&view<hist.count-1);
  int l=left();
  for(int i=1;i<=32;i++)ShowWindow(buttons[i],0);
  int width=windowWidth();
@@ -185,8 +187,7 @@ static void controls(void){
  if(!joining&&!compact&&hist.count)place(27,686,603,186);
  if(!joining&&!compact&&!summary&&hist.count>1)for(int i=9;i<=11;i++)place(i,24+(i-9)*52,603,i==11?112:43);
  EnableWindow(buttons[2],canRead&&netok);EnableWindow(buttons[3],netok);
- EnableWindow(buttons[9],hist.count>1&&view!=0);
- EnableWindow(buttons[10],view>=0&&view<hist.count-1);
+
 }
 static void sizeWindow(void){
  int width=windowWidth(),height=designHeight();
