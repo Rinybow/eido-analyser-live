@@ -13,7 +13,7 @@
 - Home, Statistics and Settings share a single sidebar. Compact mode hides it.
 - Read recent release notes in English or French from the bottom-left corner, next to Settings and GitHub.
 - General preferences use labeled rows with short explanations and right-aligned switches.
-- Settings fit the available screen space and restore your chosen scale when you return home. In-game overlay and PNG dimensions are unchanged.
+- Switching tabs keeps the window size, position and zoom unchanged. In-game overlay and PNG dimensions are unchanged.
 
 ## 0.16
 

@@ -19,6 +19,8 @@ public static class UI {
     return s.ToString();
   }
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr w,[Out] int[] r);
+  public static int Height(IntPtr w){int[] r=new int[4];return GetWindowRect(w,r)?r[3]-r[1]:0;}
+  public static string Bounds(IntPtr w){int[] r=new int[4];if(!GetWindowRect(w,r))throw new Exception("Window missing");return string.Join(",",r);}
   public static int Width(IntPtr w){int[] r=new int[4];return GetWindowRect(w,r)?r[2]-r[0]:0;}
   [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr w);
 }
@@ -50,11 +52,31 @@ try {
   [UI]::SendMessage([UI]::GetDlgItem($window,53),245,0,0) | Out-Null
   if ([UI]::Text($window,53) -ne 'Expand') { throw 'Compact mode' }
   [UI]::SendMessage([UI]::GetDlgItem($window,53),245,0,0) | Out-Null
-  [UI]::SendMessage($window,513,1,(420*65536+907)) | Out-Null
-  [UI]::SendMessage($window,512,1,(636*65536+1364)) | Out-Null
-  if ([UI]::Width($window) -le 914) { throw "Resize failed width $([UI]::Width($window))" }
-  [UI]::SendMessage($window,512,1,(420*65536+907)) | Out-Null
-  [UI]::SendMessage($window,514,0,(420*65536+907)) | Out-Null
+  $width=[UI]::Width($window)
+  $height=[UI]::Height($window)
+  [UI]::SendMessage($window,513,1,(($height-6)*65536+$width-6)) | Out-Null
+  [UI]::SendMessage($window,512,1,(560*65536+1054)) | Out-Null
+  [UI]::SendMessage($window,514,0,(560*65536+1054)) | Out-Null
+  if ([UI]::Width($window) -ge $width) { throw 'Resize failed' }
+  foreach ($pass in 1,2) {
+    $bounds=[UI]::Bounds($window)
+    $home=[UI]::Bounds([UI]::GetDlgItem($window,56))
+    foreach ($id in 17,59,58,46,46,30,32,56,3,4) {
+      $button=[UI]::GetDlgItem($window,$id)
+      if (![UI]::IsWindowVisible($button)) { throw "Tab missing $id" }
+      [UI]::SendMessage($button,245,0,0) | Out-Null
+      if ([UI]::Bounds($window) -ne $bounds -or [UI]::Bounds([UI]::GetDlgItem($window,56)) -ne $home) { throw "Window or sidebar moved on $id" }
+    }
+    if ($pass -eq 1) {
+      $x=[UI]::Width($window)-6
+      $y=[UI]::Height($window)-6
+      [UI]::SendMessage($window,513,1,($y*65536+$x)) | Out-Null
+      [UI]::SendMessage($window,512,1,(700*65536+1319)) | Out-Null
+      [UI]::SendMessage($window,514,0,(700*65536+1319)) | Out-Null
+      if ([UI]::Width($window) -ne $width) { throw 'Restore size failed' }
+    }
+  }
+  Write-Host 'Stable window and sidebar bounds across tabs at two zoom levels verified'
   if ([UI]::Text($window,56) -ne 'Home') { throw 'Sidebar missing' }
   [UI]::SendMessage([UI]::GetDlgItem($window,17),245,0,0) | Out-Null
   [UI]::SendMessage([UI]::GetDlgItem($window,56),245,0,0) | Out-Null
@@ -72,7 +94,7 @@ try {
     [UI]::SendMessage($button,245,0,0) | Out-Null
     if ($id -eq 7) {
       $themeIndex++
-      ClickPoint $window 80 (280+31*$themeIndex) 1326
+      ClickPoint $window 80 (366+31*$themeIndex) 1326
       foreach ($setting in 5,6,8,13,19,23,24,25,26,28,30,35,37,38,39,40,41,42) {
         if (![UI]::IsWindowVisible([UI]::GetDlgItem($window,$setting))) { throw "Setting hidden: $setting" }
       }
@@ -168,7 +190,7 @@ if ($TestLocation -eq '.') {
     if ([UI]::Text($w,6) -ne 'Français') { throw 'Home language switch' }
     ClickControl $w 6
     ClickControl $w 7
-    ClickPoint $w 80 183 914
+    ClickPoint $w 80 366 1326
     if ([UI]::Text($w,7) -ne 'Cetus') { throw 'Home theme switch' }
     Write-Host 'Sidebar shortcuts verified'
     ClickControl $w 57
@@ -195,7 +217,7 @@ if ($TestLocation -eq '.') {
     if ([UI]::Text($w,50)) { throw 'Draft retained after Cancel' }
     ClickControl $w 4
     ClickControl $w 7
-    ClickPoint $w 80 112 914
+    ClickPoint $w 80 112 1326
     if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,32))) { throw 'Theme navigation failed' }
     ClickControl $w 6
     if ([UI]::Text($w,32) -ne 'Voir le chemin') { throw 'French path shortcut' }
@@ -209,7 +231,7 @@ if ($TestLocation -eq '.') {
     $names = @('Cetus','Aurora','Dusk','Orokin','Amber','Midnight','Amethyst','Sakura','Arctic','Crimson','OLED')
     foreach ($idx in 0..10) {
       ClickControl $w 7
-      ClickPoint $w 80 (280+31*$idx) 1326
+      ClickPoint $w 80 (366+31*$idx) 1326
       if ([UI]::Text($w,7) -ne $names[$idx]) { throw "Dropdown failed for $idx" }
     }
     ClickControl $w 55
@@ -221,8 +243,8 @@ if ($TestLocation -eq '.') {
     Write-Host 'All eleven theme choices verified'
     Write-Host 'Switch pixels, startup notification and GitHub shortcut verified'
     [UI]::SendMessage([UI]::GetDlgItem($w,46),245,0,0) | Out-Null
-    ClickPoint $w 820 368 1326
-    ClickPoint $w 820 368 1326 514
+    ClickPoint $w 820 411 1326
+    ClickPoint $w 820 411 1326 514
     $picked=[UI]::Text($w,52)
     if ($picked -notmatch '^#0[0-9A-F]F[0-9A-F]0[0-9A-F]$') { throw "Palette preview failed  $picked width $([UI]::Width($w))" }
     [UI]::SendMessage([UI]::GetDlgItem($w,46),245,0,0) | Out-Null
@@ -277,7 +299,7 @@ if ($TestLocation -eq '.') {
     }
     foreach ($id in 17,27) { [UI]::SendMessage([UI]::GetDlgItem($w,$id),245,0,0) | Out-Null }
     if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,49))) { throw 'Night summary missing' }
-    ClickPoint $w 326 257 1088
+    ClickPoint $w 445 257 1326
     [UI]::SendMessage($w,522,(-120*65536),0) | Out-Null
     [UI]::SendMessage([UI]::GetDlgItem($w,49),245,0,0) | Out-Null
     Add-Type -AssemblyName System.Drawing

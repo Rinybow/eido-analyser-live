@@ -75,21 +75,30 @@ static char *caption(int id){
  }
 }
 static int left(void){return preferences||compact?28:112;}
-static int smallHome(void){return minimal&&!preferences&&compact&&!joining;}
+static int smallHome(void){return minimal&&!preferences&&compact;}
 static int rail(void){return smallHome()?0:176;}
+static int mainSettings(void){return preferences&&!privacy&&!browsing&&!notesOpen;}
+// Navigation never changes the frame. Only the explicit compact view uses a smaller one.
+enum { FRAME_WIDTH=1326, FRAME_HEIGHT=706, TITLE_HEIGHT=36 };
+static int windowWidth(void){return smallHome()?738:FRAME_WIDTH;}
+static int designHeight(void){return smallHome()?306:FRAME_HEIGHT;}
+// Shared origin for paint, native controls and pointer hit testing.
+static int pageX(void){
+ int width=mainSettings()?1150:preferences||compact?738:912;
+ return rail()+(windowWidth()-rail()-width)/2;
+}
+static int pageY(void){
+ int height=preferences?620:compact&&!smallHome()?428:designHeight();
+ return TITLE_HEIGHT+(designHeight()-height)/2;
+}
 static void place(int id,int x,int y,int width){
  H b=id?buttons[id]:box;
  if(id)SetWindowTextA(b,caption(id));
- layout(b,rail()+x,y+36,width,id?40:32);
+ layout(b,pageX()+x,pageY()+y,width,id?40:32);
  InvalidateRect(b,NULL,0);
 }
-static int mainSettings(void){return preferences&&!privacy&&!browsing&&!notesOpen;}
-static int windowWidth(void){return rail()+(mainSettings()?1150:preferences||compact?738:912);}
-static int designHeight(void){return preferences?620:smallHome()?306:compact?428:706;}
 enum { FOOTER_START=237, FOOTER_STEP=36, THEME_STEP=31 };
-// Keep both navigation rows reachable, even on the short home page.
-static int themeRowHeight(void){return designHeight()<520?22:THEME_STEP;}
-static int themeTop(void){return designHeight()-THEME_COUNT*themeRowHeight()-14;}
+static int themeTop(void){return designHeight()-THEME_COUNT*THEME_STEP-14;}
 static void sidebarItem(int id,int row){
  SetWindowTextA(buttons[id],id==31?"GitHub":caption(id));
  layout(buttons[id],10,designHeight()-FOOTER_START+row*FOOTER_STEP,156,34);
@@ -135,7 +144,7 @@ static void controls(void){
   }
   if(privacy){
    place(32,26,22,126);place(18,568,22,126);
-   layout(sourceBox,rail()+42,183,638,30);
+   layout(sourceBox,pageX()+42,pageY()+147,638,30);
    return;
   }
   if(!themeOpen&&!hunting)place(DEMO,510,22,mode?94:140);
@@ -149,11 +158,11 @@ static void controls(void){
   EnableWindow(buttons[8],!hunting&&!locked);EnableWindow(buttons[20],!locked);EnableWindow(buttons[13],!placing);
   if(mode)place(16,609,22,106);
   if(colorsOpen){
-   refreshHex();layout(hexBox,rail()+522,458,96,24);place(47,456,486,212);place(48,680,486,240);return;
+   refreshHex();layout(hexBox,pageX()+522,pageY()+422,96,24);place(47,456,486,212);place(48,680,486,240);return;
   }
    for(int i=23;i<=25;i++){
     SetWindowTextA(buttons[i],caption(i));
-    layout(buttons[i],rail()+444,132+(i-23)*50,654,50);
+    layout(buttons[i],pageX()+444,pageY()+96+(i-23)*50,654,50);
    }
    place(37,452,299,175);place(35,636,299,170);place(36,815,299,148);place(42,972,299,120);
    EnableWindow(buttons[42],folder[0]!=0);
@@ -206,6 +215,7 @@ static void sizeWindow(void){
   if(scale>fitX)scale=fitX;
   if(scale>fitY)scale=fitY;
   if(scale<55)scale=55;
+  if(zoom==scale&&bounds[2]-x==px(width)&&bounds[3]-y==px(height))return;
   if(zoom!=scale){zoom=scale;refreshEditFont();}
   width=px(width);height=px(height);
   if(x+width>monitor[7])x=monitor[7]-width;
@@ -258,7 +268,7 @@ static void paintPreferences(H dc){
   if(stage<6)rect(dc,40,516,362,28,SURFACE);
  }
  if(colorsOpen){paintColors(dc);return;}
- SetViewportOrgEx(dc,px(rail()+410),px(36),NULL);
+ SetViewportOrgEx(dc,px(pageX()+410),px(pageY()),NULL);
  {
   roundBox(dc,26,91,670,160,SURFACE,EDGE);
   roundBox(dc,26,256,670,134,SURFACE,EDGE);
@@ -308,7 +318,7 @@ static void paintPreferences(H dc){
    case RESTORE_ERROR:statusText=T("Vérifie le dossier · Ancien EXE conservé en .bak","Check the app folder · Original saved as .bak");break;
   }
   panelText(dc,42,510,statusText);
-  SetViewportOrgEx(dc,px(rail()),px(36),NULL);
+  SetViewportOrgEx(dc,px(pageX()),px(pageY()),NULL);
  }
 }
 static void sessionPanel(H dc,int l){

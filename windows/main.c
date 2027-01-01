@@ -180,7 +180,7 @@ static void paint(H w,H dc){
   rect(dc,0,36,rail(),designHeight()-36,base);
   rect(dc,rail()-1,36,1,designHeight()-36,line);
   if(themeOpen){
-   int top=themeTop(),step=themeRowHeight();
+   int top=themeTop(),step=THEME_STEP;
    label(dc,18,top-28,navStrong,WHITE,T("Thème","Theme"));
    for(int i=0;i<THEME_COUNT;i++){
     int y=top+i*step,center=y+step/2;
@@ -199,7 +199,7 @@ static void paint(H w,H dc){
    rect(dc,18,designHeight()-54,rail()-36,1,line);
   }
  }
- SetViewportOrgEx(dc,px(rail()),px(36),NULL);
+ SetViewportOrgEx(dc,px(pageX()),px(pageY()),NULL);
  int ix=view<0||view>=hist.count?hist.count-1:view,l=left();
  char s[400];
  if(preferences){paintPreferences(dc);return;}
@@ -580,7 +580,7 @@ static I proc(H w,D msg,U wp,I lp){
  }
  if(w==win&&themeOpen){
   int x=logical((short)lp),y=logical((short)(lp>>16))-themeTop();
-  int step=themeRowHeight();
+  int step=THEME_STEP;
   int row=x>=10&&x<166&&y>=0&&y<step*THEME_COUNT?y/step:-1;
   // Mouse capture routes clicks on the two visible navigation buttons here.
   if(msg==513&&x>=10&&x<166){
@@ -598,7 +598,7 @@ static I proc(H w,D msg,U wp,I lp){
   SetFocus(buttons[digest[0]&&!mode&&!hunting&&fileState!=2?29:26]);return 0;
  }
  if(w==win&&hexBox){
-  int x=logical((short)lp)-rail(),y=logical((short)(lp>>16))-36;
+  int x=logical((short)lp)-pageX(),y=logical((short)(lp>>16))-pageY();
   if(msg==273&&(H)lp==hexBox&&(wp>>16)==768&&!syncHex&&colorsOpen){
    char text[10];GetWindowTextA(hexBox,text,sizeof text);
    invalidHex=!readHex(text,&tints[tintChoice]);
@@ -689,7 +689,7 @@ static __attribute__((noinline)) void runApp(void){
  iconFont=makefont(15,400,"Segoe MDL2 Assets");
  navText=makefont(14,400,"Segoe UI");navStrong=makefont(14,600,"Segoe UI Semibold");buttonText=makefont(15,600,"Segoe UI Semibold");
  medium=makefont(21,600,"Segoe UI Semibold");tiny=makefont(14,400,"Segoe UI");font=makefont(15,400,"Segoe UI");big=makefont(27,600,"Segoe UI Semibold");mono=makefont(18,600,"Consolas");
- win=CreateWindowExA(0x02000000,wc.name,"Eido Analyser",0x820a0000,36,15,914,428,NULL,NULL,inst,NULL);
+ win=CreateWindowExA(0x02000000,wc.name,"Eido Analyser",0x820a0000,36,15,FRAME_WIDTH,FRAME_HEIGHT,NULL,NULL,inst,NULL);
  hud=CreateWindowExA(0x08080088,wc.name,"Eido Overlay",0x80000000,40,40,HW,HH,NULL,NULL,inst,NULL);
  if(!win||!hud)ExitProcess(2);
  hudFont=CreateFontA(-20,0,0,0,700,0,0,0,1,0,0,4,0,"Segoe UI");

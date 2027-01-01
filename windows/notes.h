@@ -8,7 +8,7 @@ static void paintNotes(H dc){
  };
  char *details[][3]={
   {T("Le texte et les boutons restent nets quand tu agrandis la fenêtre.","Text and controls render at the size of your window."),
-   T("Accès direct à l’accueil, aux statistiques et aux réglages. Le mode compact masque la barre latérale.","Jump to Home, Statistics or Settings. Compact mode hides the sidebar."),
+   T("La fenêtre garde sa taille et son zoom quand tu changes d’onglet.","Window size and zoom stay fixed when switching tabs."),
    T("Les options générales ont chacune une description et un interrupteur à droite.","General options now have a short description and a switch on the right.")},
   {T("Fenêtre redimensionnable, mode compact et nouvel emblème.","Resizable window, compact mode and a new emblem."),
    T("Aperçu de 11 thèmes au survol. Le bilan PNG reprend le thème choisi.","Preview 11 themes on hover. Your PNG matches the selected theme."),
