@@ -17,7 +17,7 @@ static char *caption(int id){
  case 4:return mode==1?T("Révoquer le code","Revoke code"):joining?T("Annuler","Cancel"):T("Quitter","Leave session");
  case 5:return autoHud?T("Affichage auto · Oui","Auto overlay · On"):T("Affichage auto · Non","Auto overlay · Off");
  case 6:return english?"English":"Français";
- case 7:return theme==1?T("Aurore","Aurora"):theme==2?T("Crépuscule","Dusk"):theme==3?"Orokin":theme==4?T("Ambre","Amber"):"Cetus";
+ case 7:return themeName(theme);
  case 22:return T("Nouveau code","New code");
  case 30:return T("Confidentialité et sécurité","Privacy && Security");
  case 31:return !privacy?"GitHub":T("Code source GitHub","GitHub source");
@@ -100,6 +100,10 @@ static void controls(void){
   place(40,36,247,182);place(41,228,247,182);
   place(39,36,295,182);place(12,228,295,182);
   place(8,36,343,182);place(20,228,343,182);
+  if(themeOpen){
+   int ids[]={38,13,41,12,20};
+   for(int i=0;i<5;i++)ShowWindow(buttons[ids[i]],0);
+  }
   EnableWindow(buttons[38],autoHud);
   EnableWindow(buttons[8],!hunting&&!locked);EnableWindow(buttons[20],!locked);EnableWindow(buttons[13],!placing);
   if(mode)place(16,525,22,180);
@@ -125,11 +129,11 @@ static void controls(void){
  }
  place(18,l+540,25,126);
  if(joining){
-  place(0,l+16,147,455);place(15,l+494,143,156);
+  place(0,l+22,147,455);place(15,l+494,143,156);
   place(4,l+16,219,192);place(21,l+224,219,426);
  }else{
   if(!mode){place(2,l+16,155,310);place(3,l+338,155,312);}
-  else if(mode==1){place(0,l+16,140,455);place(14,l+494,136,156);place(22,l+16,213,196);place(4,l+454,213,196);}
+  else if(mode==1){place(0,l+22,140,455);place(14,l+494,136,156);place(22,l+16,213,196);place(4,l+454,213,196);}
   else place(4,l+454,213,196);
   if(hist.count||!compact)place(17,compact?l+465:573,compact?296:603,compact?201:105);
  }
@@ -182,6 +186,17 @@ static void paintPreferences(H dc){
  roundBox(dc,22,405,402,152,SURFACE,EDGE);
  panelText(dc,38,413,placing?T("Déplace puis valide","Drag, then save"):T("Aperçu de l'overlay","Overlay preview"));
  drawOverlay(dc);
+ if(themeOpen){
+  roundBox(dc,224,146,190,396,BASE,EDGE);
+  for(int i=0;i<THEME_COUNT;i++){
+   int y=151+i*35;
+   if(themeHover==i||theme==i)roundBox(dc,229,y,180,33,i==themeHover?PANEL:SURFACE,i==theme?OK:EDGE);
+   roundBox(dc,238,y+7,20,20,colors[i][1],colors[i][3]);
+   roundBox(dc,246,y+12,12,12,colors[i][4],colors[i][4]);
+   label(dc,267,y+7,font,i==theme?OK:WHITE,themeName(i));
+   if(theme==i)glyph(dc,0xe73e,394,y+16,OK);
+  }
+ }
  if(colorsOpen){paintColors(dc);return;}
  SetViewportOrgEx(dc,410,36,NULL);
  {
@@ -240,20 +255,22 @@ static void paintPreferences(H dc){
  }
 }
 static void sessionPanel(H dc,int l){
- label(dc,l,16,big,WHITE,"Eido Analyser");label(dc,l,54,font,mode&&state!=1?GOLD:DIM,info);
+ DrawIconEx(dc,l,15,appIcon,36,36,0,NULL,3);label(dc,l+44,16,big,WHITE,"Eido Analyser");label(dc,l,54,font,mode&&state!=1?GOLD:DIM,info);
  D c=phase.day?GOLD:OK;
  label(dc,l+278,20,tiny,c,phase.day?T("NUIT DANS","NIGHT IN"):T("JOUR DANS","DAWN IN"));
  label(dc,l+415,17,mono,WHITE,countdown);
- int frame=(int)((GetTickCount64()/1000)%10);
- crescent(dc,l+259,29,c,phase.day?18:4+(frame<5?frame:9-frame));
  int filled=233*phase.progress/1000;
  roundBox(dc,l+278,46,239,7,PANEL,EDGE);
  roundBox(dc,l+278,46,filled+6,7,c,c);
- roundBox(dc,l+277+filled,45,9,9,WHITE,c);
+ int cx=l+281+filled;
+ roundBox(dc,cx-10,39,21,21,BASE,EDGE);
+ glyph(dc,phase.day?0xe706:0xe708,cx,49,c);
  char cycleLabel[80];
  sprintf(cycleLabel,"Cetus  /  %s  ·  %s",phase.day?T("Jour","Day"):T("Nuit","Night"),phase.observed?"EE.log":T("Estimation","Estimate"));
- panelText(dc,l+278,56,cycleLabel);
- roundBox(dc,l,92,666,184,SURFACE,EDGE);
+ panelText(dc,l+278,61,cycleLabel);
+ roundBox(dc,l,92,666,184,SURFACE,mix(EDGE,OK,transition));
+ roundBox(dc,l+16,92,64+transition*6,3,OK,OK);
+ if(joining||mode==1)roundBox(dc,l+12,joining?143:136,470,40,0x1d1410,copiedId==14?OK:EDGE);
  if(joining){
   label(dc,l+16,107,medium,WHITE,T("Code de l'hôte","Host code"));
   panelText(dc,l+16,189,badCode?T("Code invalide. Vérifie les 32 caractères.","Invalid code. Check all 32 characters."):

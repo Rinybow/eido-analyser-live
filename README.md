@@ -6,7 +6,7 @@ See your **Eidolon timings** as you play Warframe. Follow a single Teralyst or a
 
 > **Eido Analyser reads Warframe’s `EE.log` in read-only mode to calculate and display hunt timings.** It never writes to the log, modifies game files, accesses game memory or controls your inputs.
 
-**[Download v0.15.2 for Windows x64](downloads/Eido-Analyser-0.15.2-Windows-x64.zip?raw=1)** · [Release notes](CHANGELOG.md) · [Privacy & security](#privacy--security)
+**[Download v0.16.0 for Windows x64](downloads/Eido-Analyser-0.16-Windows-x64.zip?raw=1)** · [Release notes](CHANGELOG.md) · [Privacy & security](#privacy--security)
 
 ![Solo dashboard with Cetus night progress and a Gantulyst overlay showing Water, limb splits, Capshot, Last Limb and Shrine](docs/preview.svg)
 
@@ -28,6 +28,8 @@ Extract the ZIP and open `Eido Analyser.exe`. No installation, account or admini
 
 <details>
 <summary><strong>Position the overlay and read the Cetus clock</strong></summary>
+
+**Settings → Theme** · Choose from 11 palettes. The PNG uses your selected theme. Overlay colors stay independent.
 
 ![Illustration of the unified settings page with overlay preview, switches, backups and updates](docs/settings.svg)
 

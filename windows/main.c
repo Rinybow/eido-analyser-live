@@ -8,18 +8,7 @@ static int showLast=1,showShrine=1,scaleIndex,online,state,rtt,pendingSummary;
 static char info[200];
 #define T(a,b) (english?(b):(a))
 #define WHITE 0xf9f6f1
-static const D colors[5][6]={
- {0x190e09,0x2b1b11,0x412b1b,0x58412a,0xdee674,0xc4ae97},
- {0x121407,0x22250e,0x343c16,0x4a552b,0xb7f16b,0xb5be9b},
- {0x200f14,0x331b23,0x492838,0x674056,0xffb2e3,0xccabbb},
- {0x0d0b0b,0x191717,0x212426,0x314753,0x8bd5f6,0xaebfc7},
- {0x0f1216,0x1d2028,0x253140,0x324962,0x7ec1ff,0xaab9cb}};
-#define BASE colors[theme][0]
-#define SURFACE colors[theme][1]
-#define PANEL colors[theme][2]
-#define EDGE colors[theme][3]
-#define OK colors[theme][4]
-#define DIM colors[theme][5]
+#include "appearance.h"
 #define GOLD 0x7ccaff
 static void renderHud(void);
 static void redraw(void){InvalidateRect(win,NULL,0);if(shown)renderHud();}
@@ -59,11 +48,11 @@ static void button(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
  // Each owner-drawn button receives its own DC. TextOut defaults to an opaque background.
  SetBkMode(b->dc,1);
- int active=(i==8&&placing);
+ int active=(i==8&&placing)||(i==7&&themeOpen);
  if(i==31&&!privacy){
   rect(b->dc,0,0,w,h,mix(SURFACE,EDGE,amount[i]));
   SelectObject(b->dc,tiny);SetTextColor(b->dc,down?WHITE:OK);
-  DrawTextA(b->dc,"GitHub",-1,b->r,1|4|32);
+  glyph(b->dc,0xe8a7,12,h/2,OK);int link[]={15,0,w,h};DrawTextA(b->dc,"GitHub",-1,link,1|4|32);
   return;
  }
  if(toggleValue(i)>=0){
@@ -94,12 +83,24 @@ static void button(DrawItem*b){
   for(int k=0;k<9;k++)rect(b->dc,23+k,23-k,2,2,BASE);
   r[0]=16;
  }
+ if(i==7){
+  roundBox(b->dc,12,12,16,16,OK,OK);
+  label(b->dc,35,11,tiny,DIM,T("Thème","Theme"));r[0]=69;r[2]=w-24;SelectObject(b->dc,tiny);SetTextColor(b->dc,WHITE);
+  glyph(b->dc,themeOpen?0xe70e:0xe70d,w-17,h/2,WHITE);
+ }else if(actionIcon(i)&&!(i==14&&copiedId==14)){
+  int bounds[]={0,0,0,0};
+  DrawTextA(b->dc,caption(i),-1,bounds,32|0x400);
+  if(bounds[2]+28<w){
+   glyph(b->dc,actionIcon(i),(w-bounds[2])/2-9,h/2,primary||down?BASE:disabled?DIM:OK);
+   r[0]=22;
+  }
+ }
  if(i==18||i==30){symbol(b->dc,i,17,h/2,active?OK:WHITE);r[0]=21;}
  DrawTextA(b->dc,caption(i),-1,r,1|4|32);
 }
 
 static void paint(H w,H dc){
- SetBkMode(dc,1);rect(dc,0,0,1160,730,BASE);
+ SetBkMode(dc,1);backdrop(dc,1160,730);
  rect(dc,0,0,1160,35,SURFACE);rect(dc,0,35,1160,1,EDGE);
  DrawIconEx(dc,14,7,appIcon,21,21,0,NULL,3);
  label(dc,46,8,tiny,WHITE,"Eido Analyser");
@@ -112,6 +113,7 @@ static void paint(H w,H dc){
   rect(dc,233,21,12,2,BASE);
   label(dc,258,8,tiny,0x409aff,T("Mise à jour disponible","Update available"));
  }
+ if(transition)rect(dc,0,34,windowWidth()*(9-transition)/9,2,mix(EDGE,OK,transition));
  SetViewportOrgEx(dc,0,36,NULL);
  int ix=view<0||view>=hist.count?hist.count-1:view,l=left();
  char s[400];
@@ -285,7 +287,23 @@ static void copyCode(void){
  }
  if(mem)GlobalFree(mem);
 }
+static void chooseTheme(int index){
+ themeOpen=0;ReleaseCapture();
+ if(index>=0&&index<THEME_COUNT){
+  theme=index;prefs(1);
+  transition=8;SetTimer(win,2,16,NULL);
+ }
+ controls();redraw();
+}
 static void action(int id){
+ if(id==7&&mainSettings()){
+  if(themeOpen){chooseTheme(-1);return;}
+  themeHover=theme;themeOpen=1;controls();SetFocus(buttons[7]);SetCapture(win);redraw();return;
+ }
+ if(themeOpen)chooseTheme(-1);
+ if(!hunting&&(id==18||id==27||id==17||id==3||id==30||id==32||id==46)){
+  transition=8;SetTimer(win,2,16,NULL);
+ }
  if(toggleValue(id)>=0)SetTimer(win,2,16,NULL);
  if(id==34){SendMessageA(win,16,0,0);return;}
  if(id==33){ShowWindow(win,6);return;}
@@ -367,7 +385,7 @@ static void action(int id){
  else if(id==39){scaleIndex=(scaleIndex+1)%4;prefs(1);}
  else if(id==38){standby=!standby;prefs(1);}
  else if(id==6)english=!english;
- else if(id==7)theme=(theme+1)%5;
+
  else if(id==8&&preferences&&!hunting&&!locked){
   placing=!placing;
   applyLock();
@@ -412,6 +430,13 @@ static int updateHit(int x,int y){
  return update==NEWER&&x>=222&&x<440&&y>=0&&y<35;
 }
 static I proc(H w,D msg,U wp,I lp){
+ if(w==win&&themeOpen){
+  int x=(short)lp,y=(short)(lp>>16)-36;
+  int row=x>=228&&x<410&&y>=151&&y<151+35*THEME_COUNT?(y-151)/35:-1;
+  if(msg==512&&themeHover!=row){themeHover=row;InvalidateRect(win,NULL,0);return 0;}
+  if(msg==513){chooseTheme(row);return 0;}
+  if(msg==533||msg==31||(msg==6&&!(wp&65535))){chooseTheme(-1);return 0;}
+ }
  if(w==win&&msg==513&&updateHit((short)lp,(short)(lp>>16))){
   preferences=advanced=1;privacy=browsing=colorsOpen=0;
   sizeWindow();controls();redraw();
@@ -496,6 +521,7 @@ static __attribute__((noinline)) void runApp(void){
  appIcon=LoadIconA(inst,(H)1);taskbar=RegisterWindowMessageA("TaskbarCreated");
  struct {D style;I(*proc)(H,D,U,I);int a,b;H inst,icon,cursor,brush;char*menu,*name;}wc={0,proc,0,0,inst,appIcon,LoadCursorA(NULL,(H)32512),NULL,NULL,"EidoLive"};
  if(!RegisterClassA(&wc))ExitProcess(1);
+ iconFont=makefont(15,400,"Segoe MDL2 Assets");
  medium=makefont(21,600,"Segoe UI");tiny=makefont(14,500,"Segoe UI");font=makefont(16,500,"Segoe UI");big=makefont(27,650,"Segoe UI");mono=makefont(18,600,"Consolas");
  win=CreateWindowExA(0,wc.name,"Eido Analyser",0x820a0000,36,15,738,428,NULL,NULL,inst,NULL);
  hud=CreateWindowExA(0x08080088,wc.name,"Eido Overlay",0x80000000,40,40,HW,HH,NULL,NULL,inst,NULL);
@@ -536,6 +562,14 @@ static __attribute__((noinline)) void runApp(void){
    }else if(eventId!=1)stopWatching();
   }
   if(GetMessageA(message,NULL,0,0)<=0)break;
+  if(themeOpen&&(D)message[1]==256){
+   int key=(int)message[2];
+   if(key==38||key==40){
+    themeHover=((themeHover<0?theme:themeHover)+THEME_COUNT+(key==38?-1:1))%THEME_COUNT;
+    InvalidateRect(win,NULL,0);
+   }else chooseTheme(key==13||key==32?themeHover:-1);
+   continue;
+  }
   if((D)message[1]==256&&message[2]==27&&placing){action(8);continue;}
   if((D)message[1]==256&&message[2]==27&&(joining||preferences)){action(preferences?18:4);continue;}
   if((D)message[1]==256&&message[2]==13&&GetFocus()==box&&joining){action(21);continue;}

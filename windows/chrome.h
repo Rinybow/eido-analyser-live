@@ -44,6 +44,9 @@ static I hoverProc(H w,D msg,U wp,I lp){
 }
 static void animate(void){
  int moving=0;
+ if(transition){
+  transition--;moving=1;InvalidateRect(win,NULL,0);
+ }
  for(int i=1;i<=49;i++){
   int goal=i==hot?6:0;
   int target=toggleValue(i)>0?12:0;
@@ -74,5 +77,52 @@ static void symbol(H dc,int id,int x,int y,D c){
   rect(dc,x-6,y-5,13,5,c);rect(dc,x-2,y-2,5,5,BASE);
  }else if(id==5){
   rect(dc,x-7,y-5,15,10,c);rect(dc,x-6,y-4,13,8,PANEL);rect(dc,x-3,y+6,7,1,c);
+ }
+}
+static void backdrop(H dc,int width,int height){
+ rect(dc,0,0,width,height,BASE);
+ if(theme==10)return;
+ int h=height<330?height:330;
+ for(int i=0;i<32;i++){
+  int y=i*h/32;
+  D c=mix(BASE,SURFACE,(31-i)*8/31);
+  rect(dc,0,y,width,(i+1)*h/32-y,c);
+ }
+}
+// Native Windows glyphs. Labels remain available to assistive technology.
+static void glyph(H dc,W code,int x,int y,D ink){
+ W text[]={code,0};
+ int bounds[]={x-10,y-10,x+10,y+10};
+ H before=SelectObject(dc,iconFont);
+ D prev=SetTextColor(dc,ink);
+ DrawTextW(dc,text,1,bounds,1|4|32);
+ SetTextColor(dc,prev);SelectObject(dc,before);
+}
+static W actionIcon(int id){
+ switch(id){
+ case 2:return 0xe710;
+ case 3:return 0xe72a;
+ case 4:return joining?0xe711:0xe8bb;
+ case 6:return 0xe774;
+ case 8:return 0xe7c2;
+ case 11:return 0xe893;
+ case 12:return 0xe706;
+ case 14:return 0xe8c8;
+ case 15:return 0xe77f;
+ case 16:case 22:case 45:return 0xe72c;
+ case 17:return compact?0xe9d2:0xe70e;
+ case 20:return 0xe81d;
+ case 21:return 0xe73e;
+ case 26:return 0xe895;
+ case 27:return summary?0xe72b:0xe9d2;
+ case 29:case 49:return 0xe896;
+ case 32:case 43:return 0xe72b;
+ case 35:case 36:return 0xe8b7;
+ case 39:return 0xe8a3;
+ case 42:return 0xe81c;
+ case 44:return 0xe72a;
+ case 46:return 0xe790;
+ case 47:case 48:return 0xe7a7;
+ default:return 0;
  }
 }

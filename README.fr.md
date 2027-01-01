@@ -6,7 +6,7 @@ Suis tes **temps de chasse aux Eidolons** en direct dans Warframe. Un Teralyst, 
 
 > **Eido Analyser lit le fichier `EE.log` de Warframe en lecture seule pour calculer et afficher tes temps.** Il n’écrit jamais dans ce journal, ne modifie aucun fichier du jeu, n’accède pas à sa mémoire et n’effectue aucune action à ta place.
 
-**[Télécharger la v0.15.2 pour Windows x64](downloads/Eido-Analyser-0.15.2-Windows-x64.zip?raw=1)** · [Nouveautés](CHANGELOG.md) · [Confidentialité et sécurité](#confidentialité-et-sécurité)
+**[Télécharger la v0.16.0 pour Windows x64](downloads/Eido-Analyser-0.16-Windows-x64.zip?raw=1)** · [Nouveautés](CHANGELOG.md) · [Confidentialité et sécurité](#confidentialité-et-sécurité)
 
 ![Accueil en solo avec progression de la nuit à Cetus et overlay du Gantulyst montrant Water, les membres, Capshot, Last Limb et Shrine](docs/preview.svg)
 
@@ -28,6 +28,8 @@ Décompresse le ZIP et lance `Eido Analyser.exe`. Aucun compte, aucune installat
 
 <details>
 <summary><strong>Placer l’overlay et lire le cycle de Cetus</strong></summary>
+
+**Réglages → Thème** · 11 palettes enregistrées localement. Le bilan PNG reprend le thème choisi. Les couleurs de l’overlay restent indépendantes.
 
 ![Illustration des réglages réunis sur une page, avec aperçu de l’overlay, interrupteurs, sauvegardes et mises à jour](docs/settings.svg)
 

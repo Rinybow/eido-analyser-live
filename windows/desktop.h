@@ -30,7 +30,7 @@ static void prefs(int save){
    RegCloseKey(key);
   }
  }else if(!RegGetValueA(USERKEY,PREFKEY,"Options",8,NULL,v,&len)&&len==sizeof v&&v[0]==1){
-  english=!!v[1];theme=v[2]%5;alpha=v[4]==153||v[4]==204?v[4]:255;
+  english=!!v[1];theme=v[2]<THEME_COUNT?(int)v[2]:0;alpha=v[4]==153||v[4]==204?v[4]:255;
   locked=!!v[5];showClock=!!v[6];autoNight=!!v[7];toTray=!!v[8];diagnostics=v[9]&1;autoCheck=(v[9]>>1)&1;autoHud=!(v[9]&4);saveRuns=!!(v[9]&8);standby=!(v[9]&16);scaleIndex=(v[9]>>5)&3;showLast=!(v[9]&128);showShrine=!(v[9]&256);
   int x=v[10],y=v[11];
   if(x>=-64000&&x<=64000&&y>=-64000&&y<=64000){
@@ -61,7 +61,7 @@ static D lastHttp,remoteError;
 #define REPO_W L("/repositories/1504973666")
 static int fromMain;
 static D getRemote(W*server,W*url,void*dest,D cap){
- H h=WinHttpOpen(L("EidoAnalyser/0.15.2"),4,NULL,NULL,0),c=NULL,q=NULL;
+ H h=WinHttpOpen(L("EidoAnalyser/0.16.0"),4,NULL,NULL,0),c=NULL,q=NULL;
  D disable=7,n=0,total=0,statusCode=0,len=4,got=0;
  U deadline=GetTickCount64()+30000;
  if(h&&WinHttpSetTimeouts(h,4000,4000,4000,5000))c=WinHttpConnect(h,server,443,0);

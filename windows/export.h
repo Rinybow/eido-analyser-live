@@ -26,12 +26,13 @@ static H nightBitmap(void){
  ReleaseDC(win,screen);
  H old=dc&&bmp?SelectObject(dc,bmp):NULL;
  if(old){
-  SetBkMode(dc,1);rect(dc,0,0,896,height,BASE);
+  SetBkMode(dc,1);backdrop(dc,896,height);
   W stamp[8];GetLocalTime(stamp);
   char caption[100];
   sprintf(caption,"%s  %04d-%02d-%02d   %02d:%02d",T("Exporté le","Exported"),stamp[0],stamp[1],stamp[3],stamp[4],stamp[5]);
   rect(dc,0,0,896,BANNER,SURFACE);rect(dc,0,BANNER-2,896,2,OK);
-  label(dc,24,20,medium,WHITE,"Eido Analyser");
+  DrawIconEx(dc,22,17,appIcon,36,36,0,NULL,3);
+  label(dc,70,20,medium,WHITE,"Eido Analyser");
   if(summarize(&hist).winner>=0){
    goldStar(dc,342,34);label(dc,364,24,font,GOLD,T("Meilleure run","Best run"));
   }

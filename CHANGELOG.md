@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16
+
+- Choose from 11 themes in the new dropdown. Midnight, Amethyst, Sakura, Arctic, Crimson and OLED join the original palettes, with a refreshed black-and-gold Orokin.
+- Your theme is saved locally and carries over to the night PNG. Custom overlay colors stay separate.
+- A new crescent and Eidolon icon, subtle gradients, rounded cards, button icons and short menu transitions refresh the dashboard.
+- The sun or moon moves along the Cetus progress bar. Session codes have a dedicated frame and copy icon.
+
 ## 0.15.2
 
 - Pick overlay colors directly from a spectrum or grayscale strip. Live preview, hex input and saved preferences are preserved.

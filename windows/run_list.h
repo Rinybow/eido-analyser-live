@@ -79,7 +79,7 @@ static void paintSummary(H dc,int exporting){
    }
    panelText(dc,42,top+8,"#");sprintf(text,"%d",i-first+1);label(dc,42,top+28,medium,WHITE,text);
    panelText(dc,106,top+8,teraOnly(r)?T("CAPTURE TERA","TERA CAPTURE"):T("TEMPS RÉEL","REAL TIME"));
-   label(dc,106,top+28,medium,0xffacbc,fmt(teraOnly(r)?teraTime(r):realtime(r)));
+   label(dc,106,top+28,medium,TIMING,fmt(teraOnly(r)?teraTime(r):realtime(r)));
    panelText(dc,330,top+8,T("DERNIÈRE PARTIE","LAST LIMB TIME"));
    label(dc,330,top+28,medium,WHITE,fmt(lastLimbTime(r,teraOnly(r)?0:2)));
    panelText(dc,562,top+8,T("MÉDIANE DES PARTIES","MEDIAN LIMB BREAK TIME"));
