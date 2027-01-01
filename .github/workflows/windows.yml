@@ -109,7 +109,7 @@ jobs:
             [UI]::SendMessage([UI]::GetDlgItem($window,53),245,0,0) | Out-Null
             [UI]::SendMessage($window,513,1,(420*65536+731)) | Out-Null
             [UI]::SendMessage($window,512,1,(465*65536+805)) | Out-Null
-            if ([UI]::Width($window) -le 738) { throw 'Resize failed' }
+            if ([UI]::Width($window) -le 738) { throw "Resize failed width $([UI]::Width($window))" }
             [UI]::SendMessage($window,512,1,(420*65536+731)) | Out-Null
             [UI]::SendMessage($window,514,0,(420*65536+731)) | Out-Null
             $themeIndex = 0

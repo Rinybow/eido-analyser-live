@@ -476,7 +476,7 @@ static I proc(H w,D msg,U wp,I lp){
   if(msg==513&&!themeOpen&&logical((short)lp)>=windowWidth()-21&&logical((short)(lp>>16))>=designHeight()-21){
    resizing=1;SetCapture(win);return 0;
   }
-  if(resizing&&msg==512){
+  if(resizing&&msg==512&&(wp&1)){
    int next=((short)lp+7)*100/windowWidth();
    if(next<80)next=80;
    if(next>150)next=150;
