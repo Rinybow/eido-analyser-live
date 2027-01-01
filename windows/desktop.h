@@ -61,7 +61,7 @@ static D lastHttp,remoteError;
 #define REPO_W L("/repositories/1504973666")
 static int fromMain;
 static D getRemote(W*server,W*url,void*dest,D cap){
- H h=WinHttpOpen(L("EidoAnalyser/0.16.0"),4,NULL,NULL,0),c=NULL,q=NULL;
+ H h=WinHttpOpen(L("EidoAnalyser/0.16.1"),4,NULL,NULL,0),c=NULL,q=NULL;
  D disable=7,n=0,total=0,statusCode=0,len=4,got=0;
  U deadline=GetTickCount64()+30000;
  if(h&&WinHttpSetTimeouts(h,4000,4000,4000,5000))c=WinHttpConnect(h,server,443,0);

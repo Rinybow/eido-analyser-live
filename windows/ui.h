@@ -1,7 +1,7 @@
 static H hexBox;
-enum { MINI=53,COPY_IMAGE,DEMO,LAST_BUTTON=DEMO };
+enum { MINI=53,COPY_IMAGE,DEMO,HOME,STATS,SETTINGS,LAST_BUTTON=SETTINGS };
 static int minimal,zoom=100,resizing,demoStep,tip;
-static H editFont;
+static H editFont,sourceFont,sourceBox;
 static char *toast;
 static int px(int n){return (n*zoom+50)/100;}
 static int logical(int n){return n*100/zoom;}
@@ -15,6 +15,12 @@ static void refreshEditFont(void){
  H next=CreateFontA(-px(18),0,0,0,600,0,0,0,1,0,0,5,0,"Consolas");
  if(!next)return;
  SendMessageA(box,48,(U)next,1);SendMessageA(hexBox,48,(U)next,1);
+ H source=CreateFontA(-px(16),0,0,0,400,0,0,0,1,0,0,5,0,"Segoe UI");
+ if(source){
+  SendMessageA(sourceBox,48,(U)source,1);
+  if(sourceFont)DeleteObject(sourceFont);
+  sourceFont=source;
+ }
  if(editFont)DeleteObject(editFont);
  editFont=next;
 }
@@ -42,3 +48,12 @@ static char*helpFor(int id){
  default:return NULL;
  }
 }
+// Device-space rasterization: map logical coordinates before drawing glyphs.
+static void mapUi(H dc){
+ if(zoom==100)return;
+ SetMapMode(dc,8);
+ SetWindowExtEx(dc,100,100,NULL);
+ SetViewportExtEx(dc,zoom,zoom,NULL);
+}
+static int preferredZoom=100;
+static H largeMark;

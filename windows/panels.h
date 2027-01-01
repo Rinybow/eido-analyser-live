@@ -8,7 +8,7 @@ static void roundBox(H dc,int x,int y,int w,int h,D fill,D edge){
 #include "color_panel.h"
 static int privacy;
 static int preferences,badCode;
-static H fieldBrush,sourceBox;
+static H fieldBrush;
 static char opacity[24];
 static char *caption(int id){
  switch(id){
@@ -54,6 +54,9 @@ static char *caption(int id){
  case 46:return colorsOpen?T("Général","General"):T("Couleurs","Colors");
  case 47:return T("Couleur par défaut","Reset color");
  case 48:return T("Tout réinitialiser","Reset all colors");
+ case HOME:return T("Accueil","Home");
+ case STATS:return T("Statistiques","Statistics");
+ case SETTINGS:return T("Réglages","Settings");
  case MINI:return minimal?T("Agrandir","Expand"):T("Compact","Compact");
  case COPY_IMAGE:return T("Copier l’image","Copy image");
  case DEMO:return demoStep?T("Arrêter","Stop"):T("Démo","Demo");
@@ -67,15 +70,16 @@ static char *caption(int id){
  }
 }
 static int left(void){return preferences||compact?28:112;}
+static int smallHome(void){return minimal&&!preferences&&compact&&!joining;}
+static int rail(void){return smallHome()?0:176;}
 static void place(int id,int x,int y,int width){
  H b=id?buttons[id]:box;
  if(id)SetWindowTextA(b,caption(id));
- layout(b,x,y+36,width,id?40:32);
+ layout(b,rail()+x,y+36,width,id?40:32);
  InvalidateRect(b,NULL,0);
 }
 static int mainSettings(void){return preferences&&!privacy&&!browsing;}
-static int windowWidth(void){return mainSettings()?1150:preferences||compact?738:912;}
-static int smallHome(void){return minimal&&!preferences&&compact&&!joining;}
+static int windowWidth(void){return rail()+(mainSettings()?1150:preferences||compact?738:912);}
 static int designHeight(void){return preferences?620:smallHome()?306:compact?428:706;}
 static void controls(void){
  int l=left();
@@ -83,6 +87,12 @@ static void controls(void){
  int width=windowWidth();
  for(int i=33;i<=34;i++)layout(buttons[i],width-44*(35-i),0,44,35);
  for(int i=35;i<=LAST_BUTTON;i++)if(buttons[i])ShowWindow(buttons[i],0);
+ if(rail()){
+  for(int id=HOME;id<=SETTINGS;id++){
+   SetWindowTextA(buttons[id],caption(id));layout(buttons[id],10,110+47*(id-HOME),156,40);
+   EnableWindow(buttons[id],id!=STATS||(!joining&&hist.count>0));
+  }
+ }
  ShowWindow(hexBox,0);ShowWindow(box,0);ShowWindow(sourceBox,0);
  if(preferences){
   if(browsing){
@@ -95,7 +105,7 @@ static void controls(void){
   }
   if(privacy){
    place(32,26,22,126);place(18,568,22,126);
-   layout(sourceBox,42,183,638,30);
+   layout(sourceBox,rail()+42,183,638,30);
    place(31,477,501,204);return;
   }
   if(!themeOpen&&!hunting)place(DEMO,510,22,mode?94:140);
@@ -114,10 +124,13 @@ static void controls(void){
   EnableWindow(buttons[8],!hunting&&!locked);EnableWindow(buttons[20],!locked);EnableWindow(buttons[13],!placing);
   if(mode)place(16,609,22,106);
   if(colorsOpen){
-   refreshHex();layout(hexBox,522,458,96,24);place(47,456,486,212);place(48,680,486,240);return;
+   refreshHex();layout(hexBox,rail()+522,458,96,24);place(47,456,486,212);place(48,680,486,240);return;
   }
-   place(23,452,150,194);place(24,674,150,194);place(25,896,150,194);
-   place(37,452,270,175);place(35,636,270,170);place(36,815,270,148);place(42,972,270,120);
+   for(int i=23;i<=25;i++){
+    SetWindowTextA(buttons[i],caption(i));
+    layout(buttons[i],rail()+444,132+(i-23)*50,654,50);
+   }
+   place(37,452,299,175);place(35,636,299,170);place(36,815,299,148);place(42,972,299,120);
    EnableWindow(buttons[42],folder[0]!=0);
    EnableWindow(buttons[36],folder[0]!=0);
    place(26,452,451,231);place(28,691,451,203);
@@ -134,7 +147,11 @@ static void controls(void){
   place(COPY_IMAGE,442,56,155);place(49,603,56,150);place(27,758,56,114);return;
  }
  if(compact&&!joining)place(MINI,l+540,6,126);
- place(18,l+540,compact&&!joining?49:25,126);
+ if(!rail())place(18,l+540,49,126);
+ else {
+  SetWindowTextA(buttons[18],caption(18));
+  layout(buttons[18],10,204,156,40);ShowWindow(buttons[SETTINGS],0);
+ }
  if(joining){
   place(0,l+22,147,455);place(15,l+494,143,156);
   place(4,l+16,219,192);place(21,l+224,219,426);
@@ -144,7 +161,9 @@ static void controls(void){
   else place(4,l+454,213,196);
   if(hist.count||!compact){
    if(smallHome())place(17,l+224,213,218);
-   else place(17,compact?l+465:573,compact?296:603,compact?201:105);
+   else if(compact){
+    ShowWindow(buttons[STATS],0);SetWindowTextA(buttons[17],caption(17));layout(buttons[17],10,157,156,40);
+   }else place(17,573,603,105);
   }
  }
  if(!joining&&!compact&&hist.count)place(27,686,603,186);
@@ -154,16 +173,22 @@ static void controls(void){
  EnableWindow(buttons[10],view>=0&&view<hist.count-1);
 }
 static void sizeWindow(void){
- int width=px(windowWidth()),height=px(designHeight());
+ int width=windowWidth(),height=designHeight();
  int bounds[4],monitor[10]={40};
  if(GetWindowRect(win,bounds)&&GetMonitorInfoW(MonitorFromRect(bounds,2),monitor)){
   int x=bounds[0],y=bounds[1];
+  int scale=preferredZoom,fitX=100*(monitor[7]-monitor[5])/width,fitY=100*(monitor[8]-monitor[6])/height;
+  if(scale>fitX)scale=fitX;
+  if(scale>fitY)scale=fitY;
+  if(scale<55)scale=55;
+  if(zoom!=scale){zoom=scale;refreshEditFont();}
+  width=px(width);height=px(height);
   if(x+width>monitor[7])x=monitor[7]-width;
   if(y+height>monitor[8])y=monitor[8]-height;
   if(x<monitor[5])x=monitor[5];
   if(y<monitor[6])y=monitor[6];
   SetWindowPos(win,NULL,x,y,width,height,4);
- }else SetWindowPos(win,NULL,0,0,width,height,6);
+ }else SetWindowPos(win,NULL,0,0,px(width),px(height),6);
 }
 static void panelText(H dc,int x,int y,char*s){label(dc,x,y,tiny,DIM,s);}
 #include "history_panel.h"
@@ -215,27 +240,24 @@ static void paintPreferences(H dc){
   }
  }
  if(colorsOpen){paintColors(dc);return;}
- SetViewportOrgEx(dc,410,36,NULL);
+ SetViewportOrgEx(dc,px(rail()+410),px(36),NULL);
  {
-  roundBox(dc,26,91,670,117,SURFACE,EDGE);
-  panelText(dc,42,115,T("Bilan de fin de nuit","End-of-night summary"));
-  panelText(dc,264,115,T("Réduire près de l’horloge","Minimize to tray"));
-  panelText(dc,486,115,T("Diagnostic réseau","Connection history"));
-  roundBox(dc,26,218,670,166,SURFACE,EDGE);
-  label(dc,42,225,font,WHITE,T("Sauvegarde des runs · Solo et hôte","Run backups · Solo and host"));
-  panelText(dc,42,246,T("Un CSV par extraction · Timings et résultats uniquement.","One CSV per extraction · Timings and results only."));
+  roundBox(dc,26,91,670,160,SURFACE,EDGE);
+  roundBox(dc,26,256,670,134,SURFACE,EDGE);
+  label(dc,42,260,font,WHITE,T("Sauvegarde des runs · Solo et hôte","Run backups · Solo and host"));
+  panelText(dc,42,278,T("Un CSV par extraction · Timings et résultats uniquement.","One CSV per extraction · Timings and results only."));
   if(folder[0]){
-   int r[]={42,317,680,341};SelectObject(dc,tiny);SetTextColor(dc,DIM);
+   int r[]={42,344,680,364};SelectObject(dc,tiny);SetTextColor(dc,DIM);
    DrawTextW(dc,folder,-1,r,32|0x800|0x4000);
   }
-  if(archiveResult)panelText(dc,42,350,archiveResult<0?T("Dossier inaccessible ou chemin trop long.","Folder unavailable or path too long."):T("Run enregistrée dans le dossier choisi.","Run saved in the selected folder."));
+  if(archiveResult)panelText(dc,42,366,archiveResult<0?T("Dossier inaccessible ou chemin trop long.","Folder unavailable or path too long."):T("Run enregistrée dans le dossier choisi.","Run saved in the selected folder."));
   else if(diagnostics){
    int x=42;
    for(int i=7;i>=0;i--){
     D e=(events>>(i*4))&15;if(!e)continue;
-    label(dc,x,349,tiny,e==1?OK:GOLD,e==1?T("En ligne","Online"):e==2?T("Hors ligne","Offline"):e==3?T("Essai","Retry"):T("Arrêt","Stop"));x+=78;
+    label(dc,x,366,tiny,e==1?OK:GOLD,e==1?T("En ligne","Online"):e==2?T("Hors ligne","Offline"):e==3?T("Essai","Retry"):T("Arrêt","Stop"));x+=78;
    }
-  }else panelText(dc,42,349,T("Historique de connexion temporaire, effacé à la fermeture.","Connection history is cleared on exit."));
+  }else panelText(dc,42,366,T("Historique de connexion temporaire, effacé à la fermeture.","Connection history is cleared on exit."));
   roundBox(dc,26,397,670,160,SURFACE,EDGE);
   label(dc,42,414,font,WHITE,T("Installée · " VERSION,"Installed · " VERSION));
   char lineText[96];
@@ -268,11 +290,11 @@ static void paintPreferences(H dc){
    case RESTORE_ERROR:statusText=T("Vérifie le dossier · Ancien EXE conservé en .bak","Check the app folder · Original saved as .bak");break;
   }
   panelText(dc,42,510,statusText);
-  SetViewportOrgEx(dc,0,36,NULL);
+  SetViewportOrgEx(dc,px(rail()),px(36),NULL);
  }
 }
 static void sessionPanel(H dc,int l){
- DrawIconEx(dc,l,15,appIcon,36,36,0,NULL,3);label(dc,l+44,16,big,WHITE,"Eido Analyser");label(dc,l+16,54,font,mode&&state!=1?GOLD:DIM,info);
+ label(dc,l,16,big,WHITE,compact?T("Accueil","Home"):T("Statistiques","Statistics"));label(dc,l+16,54,font,mode&&state!=1?GOLD:DIM,info);
  D health=mode==2?(syncUI==1?0xace765:GOLD):fileState==1&&local?0xace765:fileState==2?GOLD:0x5279ff;
  roundBox(dc,l,61,9,9,health,health);
  if(mode==2&&state!=1&&!hunting){
@@ -318,13 +340,14 @@ static void sessionPanel(H dc,int l){
   }
  }
  if(smallHome())return;
+ if(compact){rect(dc,l,290,666,1,EDGE);glyph(dc,0xe72e,l+12,320,OK);}
  if(phase.day&&notice&&compact&&!joining){
-  label(dc,l,298,font,notice==1?OK:GOLD,notice==1?T("Connexion rétablie","Connection restored"):T("Connexion perdue · Nouvelle tentative...","Disconnected · Retrying..."));
+  label(dc,l+34,298,font,notice==1?OK:GOLD,notice==1?T("Connexion rétablie","Connection restored"):T("Connexion perdue · Nouvelle tentative...","Disconnected · Retrying..."));
  }else if(compact){
-  if(mode)label(dc,l,298,font,syncUI==1?OK:syncUI==3?0x5279ff:GOLD,
+  if(mode)label(dc,l+34,298,font,syncUI==1?OK:syncUI==3?0x5279ff:GOLD,
     syncUI==1?T("Relais synchronisé","Relay synced"):syncUI==3?T("Hôte hors ligne","Host offline"):T("Synchronisation...","Syncing..."));
-  else label(dc,l,298,font,WHITE,T("Lecture seule   /   EE.log","Read-only   /   EE.log"));
-  panelText(dc,l,325,mode==2?T("Client : aucun fichier de jeu ouvert.","Client mode opens no game files."):
+  else label(dc,l+34,298,font,WHITE,T("Lecture seule   /   EE.log","Read-only   /   EE.log"));
+  panelText(dc,l+34,325,mode==2?T("Client : aucun fichier de jeu ouvert.","Client mode opens no game files."):
    T("Seul EE.log est lu pour les temps. Aucune modification du jeu.","Only EE.log is read for timings. No game files are modified."));
 
  }

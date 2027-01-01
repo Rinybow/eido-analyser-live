@@ -1,6 +1,6 @@
 // Only subclass our own buttons. No global pointer or keyboard hooks.
-static H originals[56];
-static int hot,amount[56],slide[56];
+static H originals[59];
+static int hot,amount[59],slide[59];
 static int toggleValue(int i){
  switch(i){
  case 5:return autoHud;

@@ -2,7 +2,7 @@
 #include "../timing.h"
 #include "tail.h"
 #include "net.h"
-static H win,hud,inst,box,buttons[56],font,big,mono;
+static H win,hud,inst,box,buttons[59],font,big,mono;
 static int local,english=1,placing,standby=1,saveRuns,theme,shown,autoHud=1,hunting,alpha=255,locked,view=-1,lastSeen,netok;
 static int showLast=1,showShrine=1,scaleIndex,online,state,rtt,pendingSummary;
 static char info[200];
@@ -49,11 +49,34 @@ static void drawButton(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
  // Each owner-drawn button receives its own DC. TextOut defaults to an opaque background.
  SetBkMode(b->dc,1);
+ if(i>=HOME||(rail()&&!preferences&&(i==18||(i==17&&compact)))){
+  int nav=i==18?SETTINGS:i==17?STATS:i;
+  int selected=nav==(preferences?SETTINGS:compact?HOME:STATS);
+  D ink=disabled?DIM:selected?WHITE:amount[i]?WHITE:DIM;
+  rect(b->dc,0,0,w,h,SURFACE);
+  if(selected||amount[i]||(b->flags&16))
+   roundBox(b->dc,0,0,w,h,selected?PANEL:mix(SURFACE,PANEL,amount[i]*2),(b->flags&16)?OK:selected?PANEL:SURFACE);
+  if(selected)roundBox(b->dc,1,10,3,20,OK,OK);
+  glyph(b->dc,nav==HOME?0xe80f:nav==STATS?0xe9d2:0xe713,21,20,selected?OK:ink);
+  label(b->dc,40,9,font,ink,caption(nav));return;
+ }
  int active=(i==8&&placing)||(i==7&&themeOpen);
  if(i==31&&!privacy){
   rect(b->dc,0,0,w,h,mix(SURFACE,EDGE,amount[i]));
   SelectObject(b->dc,tiny);SetTextColor(b->dc,down?WHITE:OK);
   glyph(b->dc,0xe8a7,12,h/2,OK);int link[]={15,0,w,h};DrawTextA(b->dc,"GitHub",-1,link,1|4|32);
+  return;
+ }
+ if(i>=23&&i<=25&&w>400){
+  char*title[]={T("Bilan de fin de nuit","End-of-night summary"),T("Réduire près de l’horloge","Minimize to tray"),T("Diagnostic réseau","Connection history")};
+  char*details[]={T("Afficher les résultats au lever du jour.","Show hunt results at dawn."),T("Garder l’application active en arrière-plan.","Keep the app running in the background."),T("Effacer les événements à la fermeture.","Clear connection events on exit.")};
+  int x=w-54,step=slide[i];
+  rect(b->dc,0,0,w,h,mix(SURFACE,PANEL,amount[i]));
+  label(b->dc,10,3,font,WHITE,title[i-23]);
+  label(b->dc,10,25,tiny,DIM,details[i-23]);
+  if(i<25)rect(b->dc,10,h-1,w-24,1,EDGE);
+  roundBox(b->dc,x,14,39,20,mix(EDGE,OK,step),b->flags&16?WHITE:EDGE);
+  roundBox(b->dc,x+3+(step*18+6)/12,17,14,14,mix(WHITE,BASE,step),WHITE);
   return;
  }
  if(toggleValue(i)>=0){
@@ -101,24 +124,15 @@ static void drawButton(DrawItem*b){
 }
 
 static void button(DrawItem*b){
- if(zoom==100){drawButton(b);return;}
- DrawItem logicalButton=*b;
- int w=logical(b->r[2]),h=logical(b->r[3]);
- if(w<1||h<1)return;
- H dc=CreateCompatibleDC(b->dc),bmp=CreateCompatibleBitmap(b->dc,w,h);
- if(dc&&bmp){
-  H old=SelectObject(dc,bmp);
-  logicalButton.dc=dc;logicalButton.r[2]=w;logicalButton.r[3]=h;
-  drawButton(&logicalButton);SetStretchBltMode(b->dc,4);
-  StretchBlt(b->dc,0,0,b->r[2],b->r[3],dc,0,0,w,h,0xcc0020);
-  SelectObject(dc,old);
- }
- if(bmp)DeleteObject(bmp);
- if(dc)DeleteDC(dc);
+ int saved=SaveDC(b->dc);
+ if(!saved)return;
+ DrawItem item=*b;
+ item.r[2]=logical(b->r[2]);item.r[3]=logical(b->r[3]);
+ mapUi(b->dc);drawButton(&item);RestoreDC(b->dc,saved);
 }
 static void paint(H w,H dc){
- SetBkMode(dc,1);backdrop(dc,1160,730);
- rect(dc,0,0,1160,35,SURFACE);rect(dc,0,35,1160,1,EDGE);
+ SetBkMode(dc,1);backdrop(dc,windowWidth(),designHeight());
+ rect(dc,0,0,windowWidth(),35,SURFACE);rect(dc,0,35,windowWidth(),1,EDGE);
  DrawIconEx(dc,14,7,appIcon,21,21,0,NULL,3);
  label(dc,46,8,tiny,WHITE,"Eido Analyser");
  label(dc,151,8,tiny,DIM,VERSION);
@@ -136,7 +150,17 @@ static void paint(H w,H dc){
   label(dc,258,8,tiny,0x409aff,T("Mise à jour disponible","Update available"));
  }
  if(transition)rect(dc,0,34,windowWidth()*(9-transition)/9,2,mix(EDGE,OK,transition));
- SetViewportOrgEx(dc,0,36,NULL);
+ if(rail()){
+  rect(dc,0,36,rail(),designHeight()-36,SURFACE);
+  rect(dc,rail()-1,36,1,designHeight()-36,EDGE);
+  DrawIconEx(dc,19,55,largeMark?largeMark:appIcon,34,34,0,NULL,3);
+  label(dc,60,62,font,WHITE,"Eido Analyser");
+  rect(dc,16,designHeight()-75,rail()-32,1,EDGE);
+  roundBox(dc,20,designHeight()-49,9,9,mode==2?(state==1?OK:GOLD):fileState==1?OK:GOLD,BASE);
+  label(dc,38,designHeight()-57,font,WHITE,mode==2?"Client":mode?T("Hôte","Host"):"Solo");
+  label(dc,38,designHeight()-34,tiny,DIM,mode==2?T("Relais","Relay"):fileState==1?T("EE.log actif","EE.log active"):T("En attente","Waiting"));
+ }
+ SetViewportOrgEx(dc,px(rail()),px(36),NULL);
  int ix=view<0||view>=hist.count?hist.count-1:view,l=left();
  char s[400];
  if(preferences){paintPreferences(dc);return;}
@@ -175,15 +199,18 @@ static void draw(H w){
  U ps[16];int r[4]={0};H target=BeginPaint(w,ps);
  GetClientRect(w,r);
  int width=windowWidth(),height=designHeight();
- H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,width,height);
- if(dc&&bmp){
-  H old=SelectObject(dc,bmp);
-  paint(w,dc);SetViewportOrgEx(dc,0,0,NULL);
-  for(int n=0;n<3;n++)stroke(dc,width-6,height-6-n*4,width-6-n*4,height-6,DIM);
-  if(zoom==100)BitBlt(target,0,0,width,height,dc,0,0,0xcc0020);
-  else {SetStretchBltMode(target,4);StretchBlt(target,0,0,r[2],r[3],dc,0,0,width,height,0xcc0020);}
+ H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,r[2],r[3]);
+ H surface=dc&&bmp?dc:target;
+ H old=surface==dc?SelectObject(dc,bmp):NULL;
+ int saved=SaveDC(surface);
+ mapUi(surface);
+ paint(w,surface);SetViewportOrgEx(surface,0,0,NULL);
+ for(int n=0;n<3;n++)stroke(surface,width-6,height-6-n*4,width-6-n*4,height-6,DIM);
+ RestoreDC(surface,saved);
+ if(old){
+  BitBlt(target,0,0,r[2],r[3],dc,0,0,0xcc0020);
   SelectObject(dc,old);
- }else paint(w,target);
+ }
  if(bmp)DeleteObject(bmp);
  if(dc)DeleteDC(dc);
  EndPaint(w,ps);
@@ -326,6 +353,16 @@ static void chooseTheme(int index){
  controls();redraw();
 }
 static void action(int id){
+ if(id>=HOME&&id<=SETTINGS){
+  if(themeOpen)chooseTheme(-1);
+  if(id==STATS&&(!hist.count||joining))return;
+  if(id==HOME&&joining){joining=badCode=0;SetWindowTextA(box,"");}
+  browsing=privacy=colorsOpen=demoStep=0;KillTimer(win,8);
+  preferences=advanced=id==SETTINGS;
+  if(!preferences){summary=0;compact=id==HOME;minimal=0;}
+  if(!hunting){transition=8;SetTimer(win,2,16,NULL);}
+  sizeWindow();controls();redraw();return;
+ }
  if(id==7&&mainSettings()){
   if(themeOpen){chooseTheme(-1);return;}
   themeHover=theme;themeOpen=1;controls();SetFocus(buttons[7]);SetCapture(win);redraw();return;
@@ -480,13 +517,13 @@ static I proc(H w,D msg,U wp,I lp){
    int next=((short)lp+7)*100/windowWidth();
    if(next<80)next=80;
    if(next>150)next=150;
-   if(next!=zoom){zoom=next;refreshEditFont();sizeWindow();controls();InvalidateRect(win,NULL,0);}
+   if(next!=preferredZoom){preferredZoom=next;sizeWindow();controls();InvalidateRect(win,NULL,0);}
    return 0;
   }
   if(resizing&&(msg==514||msg==533)){resizing=0;if(msg==514)ReleaseCapture();return 0;}
  }
  if(w==win&&themeOpen){
-  int x=logical((short)lp),y=logical((short)(lp>>16))-36;
+  int x=logical((short)lp)-rail(),y=logical((short)(lp>>16))-36;
   int row=x>=228&&x<410&&y>=151&&y<151+35*THEME_COUNT?(y-151)/35:-1;
   if(msg==512&&themeHover!=row){themeHover=row;InvalidateRect(win,NULL,0);for(int i=1;i<=LAST_BUTTON;i++)if(buttons[i])InvalidateRect(buttons[i],NULL,0);return 0;}
   if(msg==513){chooseTheme(row);return 0;}
@@ -498,7 +535,7 @@ static I proc(H w,D msg,U wp,I lp){
   SetFocus(buttons[digest[0]&&!mode&&!hunting&&fileState!=2?29:26]);return 0;
  }
  if(w==win&&hexBox){
-  int x=logical((short)lp),y=logical((short)(lp>>16))-36;
+  int x=logical((short)lp)-rail(),y=logical((short)(lp>>16))-36;
   if(msg==273&&(H)lp==hexBox&&(wp>>16)==768&&!syncHex&&colorsOpen){
    char text[10];GetWindowTextA(hexBox,text,sizeof text);
    invalidHex=!readHex(text,&tints[tintChoice]);
@@ -582,12 +619,12 @@ static __attribute__((noinline)) void runApp(void){
  char probe[33];
  if(!viewerCode("00000000000000000000000000000000",probe)||strcmp(probe,"977ab04ba641947e2831ba552048b4bf"))ExitProcess(3);
  receiveBackup();SetProcessDPIAware();inst=GetModuleHandleA(NULL);
- appIcon=LoadIconA(inst,(H)1);taskbar=RegisterWindowMessageA("TaskbarCreated");
+ appIcon=LoadIconA(inst,(H)1);largeMark=LoadImageA(inst,(H)1,1,64,64,0x8000);taskbar=RegisterWindowMessageA("TaskbarCreated");
  struct {D style;I(*proc)(H,D,U,I);int a,b;H inst,icon,cursor,brush;char*menu,*name;}wc={0,proc,0,0,inst,appIcon,LoadCursorA(NULL,(H)32512),NULL,NULL,"EidoLive"};
  if(!RegisterClassA(&wc))ExitProcess(1);
  iconFont=makefont(15,400,"Segoe MDL2 Assets");
  medium=makefont(21,600,"Segoe UI");tiny=makefont(14,500,"Segoe UI");font=makefont(16,500,"Segoe UI");big=makefont(27,650,"Segoe UI");mono=makefont(18,600,"Consolas");
- win=CreateWindowExA(0,wc.name,"Eido Analyser",0x820a0000,36,15,738,428,NULL,NULL,inst,NULL);
+ win=CreateWindowExA(0,wc.name,"Eido Analyser",0x820a0000,36,15,914,428,NULL,NULL,inst,NULL);
  hud=CreateWindowExA(0x08080088,wc.name,"Eido Overlay",0x80000000,40,40,HW,HH,NULL,NULL,inst,NULL);
  if(!win||!hud)ExitProcess(2);
  hudFont=CreateFontA(-20,0,0,0,700,0,0,0,1,0,0,4,0,"Segoe UI");
@@ -610,7 +647,7 @@ static __attribute__((noinline)) void runApp(void){
  hexBox=CreateWindowExA(0,"EDIT","",0x40010080,522,458,96,24,win,(H)52,inst,NULL);
  SendMessageA(hexBox,48,(U)mono,1);SendMessageA(hexBox,197,7,0);
  if(!hexBox||!box||!sourceBox||!fieldBrush)ExitProcess(6);
- CoInitializeEx(NULL,2);prefs(0);loadColors();loadFolder();syncSwitches();if(autoCheck)checkNow(0);canRead=prepare();local=canRead;if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");controls();tick();ShowWindow(win,1);SetTimer(win,1,fileState==2?16:250,NULL);
+ CoInitializeEx(NULL,2);prefs(0);loadColors();loadFolder();syncSwitches();if(autoCheck)checkNow(0);canRead=prepare();local=canRead;if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");sizeWindow();controls();tick();ShowWindow(win,1);SetTimer(win,1,fileState==2?16:250,NULL);
  U message[12];
  for(;;){
   if(changes){

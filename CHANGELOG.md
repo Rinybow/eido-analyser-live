@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.1
+
+- Text, controls and cards now render at the window’s actual resolution, including at 150% size.
+- Home, Statistics and Settings share a single sidebar. Compact mode hides it.
+- General preferences use labeled rows with short explanations and right-aligned switches.
+- Settings fit the available screen space and restore your chosen scale when you return home. In-game overlay and PNG dimensions are unchanged.
+
 ## 0.16
 
 **Interface redesign · Same in-game overlay**

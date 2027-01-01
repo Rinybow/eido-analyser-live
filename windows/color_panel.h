@@ -24,7 +24,7 @@ static void paintSpectrum(H dc){
   built=1;
  }
  D header[11]={40,FIELD_W,(D)-FIELD_H,0x200001,0};
- SetDIBitsToDevice(dc,FIELD_X,FIELD_Y,FIELD_W,FIELD_H,0,0,0,FIELD_H,pixels,header,0);
+ StretchDIBits(dc,FIELD_X,FIELD_Y,FIELD_W,FIELD_H,0,0,FIELD_W,FIELD_H,pixels,header,0,0xcc0020);
  for(int y=0;y<FIELD_H;y++)rect(dc,GRAY_X,FIELD_Y+y,GRAY_W,1,spectrum(0,y,1));
 }
 static void paintColors(H dc){
