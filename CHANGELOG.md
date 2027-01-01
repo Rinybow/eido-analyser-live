@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.17
+
+### A roomier Home screen
+- Larger Create Session and Join buttons, a wider Cetus countdown and a centered day/night marker.
+- Switching tabs keeps the window size, position and zoom unchanged. Compact mode remains available.
+- Sharper text and controls when resizing, with less flicker and no white button edges at fractional zoom levels.
+
+### Easier navigation
+- Open Privacy, switch languages and preview all eleven themes from the sidebar. Home and Statistics stay accessible while you preview a theme.
+- Read recent release notes in English or French inside the app. Settings now include clearer descriptions and aligned switches.
+- Your unfinished join code stays in memory while you navigate. Cancel clears it.
+
+### Before the hunt
+- Open Statistics before the first run, even in Compact mode. Check the EE.log path there and see timings appear as the hunt starts.
+- Existing overlay settings, custom colors and themes carry over from v0.16.0. In-game timing and PNG dimensions are unchanged.
+
 ## 0.16
 
 **Interface redesign · Same in-game overlay**

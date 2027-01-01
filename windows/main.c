@@ -2,7 +2,7 @@
 #include "../timing.h"
 #include "tail.h"
 #include "net.h"
-static H win,hud,inst,box,buttons[56],font,big,mono;
+static H win,hud,inst,box,buttons[64],font,big,mono;
 static int local,english=1,placing,standby=1,saveRuns,theme,shown,autoHud=1,hunting,alpha=255,locked,view=-1,lastSeen,netok;
 static int showLast=1,showShrine=1,scaleIndex,online,state,rtt,pendingSummary;
 static char info[200];
@@ -45,22 +45,61 @@ static int peerUI,retireUI,copiedId,compact=1,joining,canRead,showClock=1;
 #include "chrome.h"
 #include "panels.h"
 typedef struct {D type,id,item,action,flags;H child,dc;int r[4];U data;} DrawItem;
+static D sidebarColor(void){return mix(BASE,SURFACE,4);}
 static void drawButton(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
  // Each owner-drawn button receives its own DC. TextOut defaults to an opaque background.
  SetBkMode(b->dc,1);
- int active=(i==8&&placing)||(i==7&&themeOpen);
- if(i==31&&!privacy){
+ if(i>=FIRST_VERSION){
+  int current=i==FIRST_VERSION+releaseIndex;
+  rect(b->dc,0,0,w,h,BASE);
+  roundBox(b->dc,0,0,w,h,current?PANEL:mix(BASE,PANEL,amount[i]),current?OK:EDGE);
+  label(b->dc,18,9,font,current?OK:WHITE,caption(i));
+  if(current)glyph(b->dc,0xe76c,w-17,20,OK);
+  return;
+ }
+ int focused=(b->flags&16)&&!(b->flags&0x200);
+ if(i>=HOME||(rail()&&(i==31||i==6||i==7||i==30||(!preferences&&(i==18||(i==17&&compact)))))){
+  int nav=i==18?SETTINGS:i==17?STATS:i;
+  int selected=nav==(privacy?30:notesOpen?NOTES:preferences?SETTINGS:compact?HOME:STATS);
+  D base=sidebarColor(),ink=disabled?DIM:selected||amount[i]?WHITE:mix(DIM,WHITE,6);
+  D fill=down?mix(base,WHITE,2):selected?mix(base,WHITE,1):mix(base,PANEL,amount[i]);
+  rect(b->dc,0,0,w,h,base);
+  if(selected||amount[i]||focused||down)roundBox(b->dc,0,0,w,h,fill,focused?OK:fill);
+  if(selected)roundBox(b->dc,1,9,3,18,OK,OK);
+  glyph(b->dc,nav==HOME?0xe80f:nav==STATS?0xe9d2:nav==NOTES?0xe8a5:nav==31?0xe8a7:nav==30?0xe72e:nav==6?0xe774:nav==7?0xe790:0xe713,19,h/2,ink);
+  SelectObject(b->dc,selected?navStrong:navText);SetTextColor(b->dc,ink);
+  int bounds[]={36,0,w-2,h};
+  char *title=nav==30?T("Confidentialité","Privacy"):nav==31?"GitHub":caption(nav);
+  DrawTextA(b->dc,title,-1,bounds,4|32|0x800);
+  if(nav==7)glyph(b->dc,0xe70e,w-14,h/2,DIM);
+  if(nav==6)glyph(b->dc,0xe8ab,w-14,h/2,DIM);
+  return;
+ }
+ int active=i==8&&placing;
+ if(i==31){
   rect(b->dc,0,0,w,h,mix(SURFACE,EDGE,amount[i]));
   SelectObject(b->dc,tiny);SetTextColor(b->dc,down?WHITE:OK);
-  glyph(b->dc,0xe8a7,12,h/2,OK);int link[]={15,0,w,h};DrawTextA(b->dc,"GitHub",-1,link,1|4|32);
+  glyph(b->dc,0xe8a7,rail()?21:12,h/2,OK);int link[]={rail()?0:15,0,w,h};DrawTextA(b->dc,"GitHub",-1,link,1|4|32);
+  return;
+ }
+ if(i>=23&&i<=25&&w>400){
+  char*title[]={T("Bilan de fin de nuit","End-of-night summary"),T("Réduire près de l’horloge","Minimize to tray"),T("Diagnostic réseau","Connection history")};
+  char*details[]={T("Afficher les résultats au lever du jour.","Show hunt results at dawn."),T("Garder l’application active en arrière-plan.","Keep the app running in the background."),T("Effacer les événements à la fermeture.","Clear connection events on exit.")};
+  int x=w-54,step=slide[i];
+  rect(b->dc,0,0,w,h,mix(SURFACE,PANEL,amount[i]));
+  label(b->dc,8,3,buttonText,WHITE,title[i-23]);
+  label(b->dc,8,25,tiny,DIM,details[i-23]);
+  if(i<25)rect(b->dc,8,h-1,w-20,1,EDGE);
+  roundBox(b->dc,x,14,39,20,mix(EDGE,OK,step),focused?OK:EDGE);
+  roundBox(b->dc,x+3+(step*18+6)/12,17,14,14,mix(WHITE,BASE,step),WHITE);
   return;
  }
  if(toggleValue(i)>=0){
   int step=slide[i],x=w-49;
   D track=disabled?PANEL:mix(EDGE,OK,step);
   rect(b->dc,0,0,w,h,SURFACE);
-  roundBox(b->dc,0,0,w,h,mix(PANEL,EDGE,amount[i]),(b->flags&16)?WHITE:EDGE);
+  roundBox(b->dc,0,0,w,h,mix(PANEL,EDGE,amount[i]),focused?OK:mix(PANEL,EDGE,4));
   roundBox(b->dc,x,10,38,20,track,track);
   int knob=x+3+(step*18+6)/12;
   D tint=disabled?DIM:mix(WHITE,BASE,step);
@@ -73,26 +112,22 @@ static void drawButton(DrawItem*b){
   symbol(b->dc,i,w/2,h/2,WHITE);return;
  }
  int primary=(i==2&&!disabled)||i==14||i==21;
- D fill=down?DIM:primary?mix(OK,WHITE,amount[i]):mix(PANEL,EDGE,amount[i]);
+ D fill=primary?mix(OK,down?BASE:WHITE,down?2:amount[i]/2):disabled?mix(SURFACE,PANEL,5):mix(PANEL,EDGE,down?9:amount[i]);
  rect(b->dc,0,0,w,h,(i==18||i==9||i==10||i==11)?BASE:SURFACE);
- roundBox(b->dc,0,0,w,h,fill,(b->flags&16)?WHITE:primary||active?OK:EDGE);
- SelectObject(b->dc,font);
- SetTextColor(b->dc,primary||down?BASE:active?OK:disabled?0x8c7967:WHITE);
+ roundBox(b->dc,0,0,w,h,fill,focused||active?OK:primary?fill:mix(fill,EDGE,5));
+ SelectObject(b->dc,wideHome()&&h>=55?homeButton:buttonText);
+ SetTextColor(b->dc,primary?BASE:active?OK:disabled?0x8c7967:WHITE);
  int r[]={0,0,w,h};
  if(i==14&&copiedId==14){
   for(int k=0;k<4;k++)rect(b->dc,20+k,20+k,2,2,BASE);
   for(int k=0;k<9;k++)rect(b->dc,23+k,23-k,2,2,BASE);
   r[0]=16;
  }
- if(i==7){
-  roundBox(b->dc,12,12,16,16,OK,OK);
-  label(b->dc,35,11,tiny,DIM,T("Thème","Theme"));r[0]=69;r[2]=w-24;SelectObject(b->dc,tiny);SetTextColor(b->dc,WHITE);
-  glyph(b->dc,themeOpen?0xe70e:0xe70d,w-17,h/2,WHITE);
- }else if(actionIcon(i)&&!(i==14&&copiedId==14)){
+ if(actionIcon(i)&&!(i==14&&copiedId==14)){
   int bounds[]={0,0,0,0};
   DrawTextA(b->dc,caption(i),-1,bounds,32|0x400);
   if(bounds[2]+28<w){
-   glyph(b->dc,actionIcon(i),(w-bounds[2])/2-9,h/2,primary||down?BASE:disabled?DIM:OK);
+   glyph(b->dc,actionIcon(i),(w-bounds[2])/2-9,h/2,primary?BASE:disabled?DIM:OK);
    r[0]=22;
   }
  }
@@ -101,24 +136,28 @@ static void drawButton(DrawItem*b){
 }
 
 static void button(DrawItem*b){
- if(zoom==100){drawButton(b);return;}
- DrawItem logicalButton=*b;
- int w=logical(b->r[2]),h=logical(b->r[3]);
- if(w<1||h<1)return;
- H dc=CreateCompatibleDC(b->dc),bmp=CreateCompatibleBitmap(b->dc,w,h);
- if(dc&&bmp){
-  H old=SelectObject(dc,bmp);
-  logicalButton.dc=dc;logicalButton.r[2]=w;logicalButton.r[3]=h;
-  drawButton(&logicalButton);SetStretchBltMode(b->dc,4);
-  StretchBlt(b->dc,0,0,b->r[2],b->r[3],dc,0,0,w,h,0xcc0020);
-  SelectObject(dc,old);
+ int width=b->r[2],height=b->r[3];
+ if(width<=0||height<=0)return;
+ H buffer=CreateCompatibleDC(b->dc),image=buffer?CreateCompatibleBitmap(b->dc,width,height):NULL;
+ H old=image?SelectObject(buffer,image):NULL;
+ DrawItem item=*b;
+ if(old)item.dc=buffer;
+ int saved=SaveDC(item.dc);
+ if(saved){
+  // Clear the physical edges too when the logical size rounds down.
+  rect(item.dc,0,0,width,height,SURFACE);
+  item.r[2]=(width*100+zoom/2)/zoom;
+  item.r[3]=(height*100+zoom/2)/zoom;
+  mapUi(item.dc);drawButton(&item);RestoreDC(item.dc,saved);
+  if(old)BitBlt(b->dc,0,0,width,height,buffer,0,0,0xcc0020);
  }
- if(bmp)DeleteObject(bmp);
- if(dc)DeleteDC(dc);
+ if(old)SelectObject(buffer,old);
+ if(image)DeleteObject(image);
+ if(buffer)DeleteDC(buffer);
 }
 static void paint(H w,H dc){
- SetBkMode(dc,1);backdrop(dc,1160,730);
- rect(dc,0,0,1160,35,SURFACE);rect(dc,0,35,1160,1,EDGE);
+ SetBkMode(dc,1);backdrop(dc,windowWidth(),designHeight());
+ rect(dc,0,0,windowWidth(),35,SURFACE);rect(dc,0,35,windowWidth(),1,EDGE);
  DrawIconEx(dc,14,7,appIcon,21,21,0,NULL,3);
  label(dc,46,8,tiny,WHITE,"Eido Analyser");
  label(dc,151,8,tiny,DIM,VERSION);
@@ -136,20 +175,49 @@ static void paint(H w,H dc){
   label(dc,258,8,tiny,0x409aff,T("Mise à jour disponible","Update available"));
  }
  if(transition)rect(dc,0,34,windowWidth()*(9-transition)/9,2,mix(EDGE,OK,transition));
- SetViewportOrgEx(dc,0,36,NULL);
+ if(rail()){
+  D base=sidebarColor(),line=mix(base,EDGE,6);
+  rect(dc,0,36,rail(),designHeight()-36,base);
+  rect(dc,rail()-1,36,1,designHeight()-36,line);
+  if(themeOpen){
+   int top=themeTop(),step=THEME_STEP;
+   label(dc,18,top-28,navStrong,WHITE,T("Thème","Theme"));
+   for(int i=0;i<THEME_COUNT;i++){
+    int y=top+i*step,center=y+step/2;
+    if(themeHover==i||theme==i)roundBox(dc,10,y,156,step-1,PANEL,i==theme?OK:PANEL);
+    roundBox(dc,20,center-7,14,14,colors[i][1],colors[i][3]);
+    roundBox(dc,26,center-2,9,9,colors[i][4],colors[i][4]);
+    int nameBounds[]={45,y,138,y+step};
+    SelectObject(dc,i==theme?navStrong:navText);SetTextColor(dc,i==theme?OK:WHITE);
+    DrawTextA(dc,themeName(i),-1,nameBounds,4|32|0x800);
+    if(theme==i)glyph(dc,0xe73e,150,center,OK);
+   }
+  }else{
+   int heading=designHeight()-FOOTER_START-26;
+   label(dc,18,heading,tiny,DIM,T("Plus","More"));
+   rect(dc,60,heading+9,rail()-78,1,line);
+   rect(dc,18,designHeight()-54,rail()-36,1,line);
+  }
+ }
+ SetViewportOrgEx(dc,px(pageX()),px(pageY()),NULL);
  int ix=view<0||view>=hist.count?hist.count-1:view,l=left();
  char s[400];
  if(preferences){paintPreferences(dc);return;}
  if(!joining&&!compact&&summary&&hist.count){paintSummary(dc,0);return;}
- sessionPanel(dc,l);
- if(compact)return;
-
- if(ix<0){
-  rect(dc,24,280,848,145,PANEL);
-  label(dc,50,304,medium,WHITE,local&&!fileState?T("EE.log introuvable","Log unavailable"):T("Aucune chasse détectée","No hunt detected"));
-  label(dc,50,355,font,DIM,local?"%LOCALAPPDATA%\\Warframe\\EE.log":mode?T("En attente de l'hôte","Waiting for host"):T("En attente du journal ou d'une session.","Waiting for EE.log or a shared session."));
+ if(!compact&&!joining&&ix<0){
+  label(dc,32,28,big,WHITE,T("Statistiques","Statistics"));
+  label(dc,32,73,font,DIM,T("Session en cours","Current session"));
+  roundBox(dc,32,119,848,209,SURFACE,EDGE);
+  glyph(dc,0xe9d2,66,163,OK);
+  label(dc,90,148,medium,WHITE,T("Aucune chasse enregistrée","No hunts recorded"));
+  label(dc,56,201,font,DIM,T("Les temps apparaîtront ici dès la première chasse détectée.","Timings will appear here as soon as the first hunt is detected."));
+  label(dc,56,257,font,mode==2?OK:!fileState?GOLD:OK,mode==2?T("En attente de l'hôte","Waiting for host"):!fileState?T("EE.log introuvable · Lance Warframe et vérifie le chemin.","EE.log not found · Start Warframe and check the file path."):T("EE.log · Lecture en cours","EE.log · Reading"));
   return;
- }else{
+ }
+ sessionPanel(dc,l);
+ if(compact||ix<0)return;
+
+ {
   Run*r=hist.runs+ix;int best=NONE,tera=teraOnly(r);
   for(int i=0;i<hist.count;i++)if(tera?teraOnly(hist.runs+i):complete(hist.runs+i)){
    int rt=tera?teraTime(hist.runs+i):realtime(hist.runs+i);if(rt!=NONE&&(best==NONE||rt<best))best=rt;
@@ -175,15 +243,18 @@ static void draw(H w){
  U ps[16];int r[4]={0};H target=BeginPaint(w,ps);
  GetClientRect(w,r);
  int width=windowWidth(),height=designHeight();
- H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,width,height);
- if(dc&&bmp){
-  H old=SelectObject(dc,bmp);
-  paint(w,dc);SetViewportOrgEx(dc,0,0,NULL);
-  for(int n=0;n<3;n++)stroke(dc,width-6,height-6-n*4,width-6-n*4,height-6,DIM);
-  if(zoom==100)BitBlt(target,0,0,width,height,dc,0,0,0xcc0020);
-  else {SetStretchBltMode(target,4);StretchBlt(target,0,0,r[2],r[3],dc,0,0,width,height,0xcc0020);}
+ H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,r[2],r[3]);
+ H surface=dc&&bmp?dc:target;
+ H old=surface==dc?SelectObject(dc,bmp):NULL;
+ int saved=SaveDC(surface);
+ mapUi(surface);
+ paint(w,surface);SetViewportOrgEx(surface,0,0,NULL);
+ for(int n=0;n<3;n++)stroke(surface,width-6,height-6-n*4,width-6-n*4,height-6,DIM);
+ RestoreDC(surface,saved);
+ if(old){
+  BitBlt(target,0,0,r[2],r[3],dc,0,0,0xcc0020);
   SelectObject(dc,old);
- }else paint(w,target);
+ }
  if(bmp)DeleteObject(bmp);
  if(dc)DeleteDC(dc);
  EndPaint(w,ps);
@@ -326,9 +397,23 @@ static void chooseTheme(int index){
  controls();redraw();
 }
 static void action(int id){
- if(id==7&&mainSettings()){
+ if(id==32&&!privacy&&!compact&&!preferences&&!hist.count)id=30;
+ if(id>=FIRST_VERSION&&id<=LAST_BUTTON&&notesOpen){
+  releaseIndex=id-FIRST_VERSION;controls();redraw();return;
+ }
+ if(id>=HOME&&id<=NOTES){
+  if(themeOpen)chooseTheme(-1);
+  // The edit control owns the draft until Cancel or a session change.
+  if((id==HOME||id==STATS)&&joining)joining=badCode=0;
+  browsing=privacy=colorsOpen=demoStep=0;KillTimer(win,8);
+  notesOpen=id==NOTES;releaseIndex=0;preferences=notesOpen||id==SETTINGS;advanced=id==SETTINGS;
+  if(!preferences){summary=0;compact=id==HOME;minimal=0;}
+  if(!hunting){transition=8;SetTimer(win,2,16,NULL);}
+  sizeWindow();controls();redraw();return;
+ }
+ if(id==7&&rail()){
   if(themeOpen){chooseTheme(-1);return;}
-  themeHover=theme;themeOpen=1;controls();SetFocus(buttons[7]);SetCapture(win);redraw();return;
+  themeHover=theme;themeOpen=1;controls();SetFocus(win);SetCapture(win);redraw();return;
  }
  if(themeOpen)chooseTheme(-1);
  if(!hunting&&(id==18||id==27||id==17||id==3||id==30||id==32||id==46)){
@@ -338,17 +423,17 @@ static void action(int id){
  if(id==34){SendMessageA(win,16,0,0);return;}
  if(id==33){ShowWindow(win,6);return;}
  if(id==42&&preferences&&advanced&&folder[0]){openArchive();sizeWindow();controls();redraw();return;}
- if(browsing){
+ if(id==31){
+  if(ShellExecuteW(win,L("open"),L("https://github.com/Rinybow/eido-analyser-live"),NULL,NULL,1)<=32)
+   notifyUser(T("Ouverture de GitHub impossible","Could not open GitHub"));
+  return;
+ }
+ if(browsing&&id!=6&&id!=30){
   if(id==18){browsing=0;sizeWindow();}
   else if(id==43&&!loading&&selected+1<saved.count)selected++;
   else if(id==44&&!loading&&selected>0)selected--;
   else if(id==45&&!loading)openArchive();
   controls();redraw();return;
- }
- if(id==31&&(!preferences||privacy)){
-  if(ShellExecuteW(win,L("open"),L("https://github.com/Rinybow/eido-analyser-live"),NULL,NULL,1)<=32)
-   notifyUser(T("Ouverture de GitHub impossible","Could not open GitHub"));
-  return;
  }
  if(id==MINI&&!preferences&&!joining&&compact){
   minimal=!minimal;sizeWindow();controls();redraw();return;
@@ -368,7 +453,7 @@ static void action(int id){
   if(id==47)tints[tintChoice]=defaults[tintChoice];else memcpy(tints,defaults,sizeof tints);
   refreshHex();saveColors();redraw();return;
  }
- if(id==18){demoStep=0;KillTimer(win,8);colorsOpen=0;privacy=0;preferences=!preferences;advanced=preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
+ if(id==18){notesOpen=0;demoStep=0;KillTimer(win,8);colorsOpen=0;privacy=0;preferences=!preferences;advanced=preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
  if(id==15&&joining){SetFocus(box);SendMessageA(box,177,0,-1);SendMessageA(box,0x302,0,0);badCode=0;redraw();return;}
  if(id==3){
   if(mode||preferences||joining)return;
@@ -452,7 +537,15 @@ static void action(int id){
   if(!folder[0])pickFolder();
   else{saveRuns=!saveRuns;archiveResult=0;saveFolder();}
  }
- else if(id==30||id==32){privacy=id==30;advanced=!privacy;sizeWindow();}
+ else if(id==30){
+  if(privacy)return;
+  priorPreferences=preferences;priorNotes=notesOpen;priorBrowsing=browsing;priorColors=colorsOpen;
+  notesOpen=browsing=colorsOpen=advanced=demoStep=0;KillTimer(win,8);
+  preferences=privacy=1;sizeWindow();
+ }else if(id==32&&privacy){
+  privacy=0;preferences=priorPreferences;notesOpen=priorNotes;browsing=priorBrowsing;colorsOpen=priorColors;
+  advanced=preferences&&!notesOpen;sizeWindow();
+ }
  else if(id==23)autoNight=!autoNight;
  else if(id==24)toTray=!toTray;
  else if(id==25){diagnostics=!diagnostics;events=0;}
@@ -478,27 +571,34 @@ static I proc(H w,D msg,U wp,I lp){
   }
   if(resizing&&msg==512&&(wp&1)){
    int next=((short)lp+7)*100/windowWidth();
-   if(next<80)next=80;
+   if(next<65)next=65;
    if(next>150)next=150;
-   if(next!=zoom){zoom=next;refreshEditFont();sizeWindow();controls();InvalidateRect(win,NULL,0);}
+   if(next!=preferredZoom){preferredZoom=next;sizeWindow();resizeChildren();}
    return 0;
   }
   if(resizing&&(msg==514||msg==533)){resizing=0;if(msg==514)ReleaseCapture();return 0;}
  }
  if(w==win&&themeOpen){
-  int x=logical((short)lp),y=logical((short)(lp>>16))-36;
-  int row=x>=228&&x<410&&y>=151&&y<151+35*THEME_COUNT?(y-151)/35:-1;
+  int x=logical((short)lp),y=logical((short)(lp>>16))-themeTop();
+  int step=THEME_STEP;
+  int row=x>=10&&x<166&&y>=0&&y<step*THEME_COUNT?y/step:-1;
+  // Mouse capture routes clicks on the two visible navigation buttons here.
+  if(msg==513&&x>=10&&x<166){
+   int top=y+themeTop();
+   if(top>=54&&top<90){action(HOME);return 0;}
+   if(top>=94&&top<130){action(STATS);return 0;}
+  }
   if(msg==512&&themeHover!=row){themeHover=row;InvalidateRect(win,NULL,0);for(int i=1;i<=LAST_BUTTON;i++)if(buttons[i])InvalidateRect(buttons[i],NULL,0);return 0;}
   if(msg==513){chooseTheme(row);return 0;}
   if(msg==533||msg==31||(msg==6&&!(wp&65535))){chooseTheme(-1);return 0;}
  }
  if(w==win&&msg==513&&updateHit(logical((short)lp),logical((short)(lp>>16)))){
-  preferences=advanced=1;privacy=browsing=colorsOpen=0;
+  preferences=advanced=1;notesOpen=privacy=browsing=colorsOpen=0;
   sizeWindow();controls();redraw();
   SetFocus(buttons[digest[0]&&!mode&&!hunting&&fileState!=2?29:26]);return 0;
  }
  if(w==win&&hexBox){
-  int x=logical((short)lp),y=logical((short)(lp>>16))-36;
+  int x=logical((short)lp)-pageX(),y=logical((short)(lp>>16))-pageY();
   if(msg==273&&(H)lp==hexBox&&(wp>>16)==768&&!syncHex&&colorsOpen){
    char text[10];GetWindowTextA(hexBox,text,sizeof text);
    invalidHex=!readHex(text,&tints[tintChoice]);
@@ -507,14 +607,14 @@ static I proc(H w,D msg,U wp,I lp){
   }
   if(msg==514||msg==533){
    if(pickerDrag>=0||scrollDrag){
-    if(pickerDrag>=0)saveColors();
+    if(pickerDrag>=0){if(msg==514)pickColor(x,y);saveColors();}
     pickerDrag=-1;scrollDrag=0;if(msg==514)ReleaseCapture();
     InvalidateRect(win,NULL,0);return 0;
    }
   }
   if(mainSettings()&&colorsOpen){
    if(msg==513){colorPress(x,y);return 0;}
-   if(msg==512&&pickerDrag>=0){pickColor(x,y);return 0;}
+   if(msg==512&&(wp&1)&&pickerDrag>=0){pickColor(x,y);return 0;}
   }
   if(summary&&!compact&&!preferences&&!joining&&hist.count){
    if(msg==522){followRow=0;scrollRuns(runScroll-(short)(wp>>16)*ROW_HEIGHT/120);InvalidateRect(win,NULL,0);return 0;}
@@ -529,6 +629,7 @@ static I proc(H w,D msg,U wp,I lp){
  if(w==hud&&msg==0x232&&!locked)prefs(1);
  if(msg==15&&w==hud)return DefWindowProcA(w,msg,wp,lp);
  if(msg==15){draw(w);return 0;}
+ if(msg==0x135&&fieldBrush)return (I)fieldBrush;
  if((msg==0x133||msg==0x138)&&((H)lp==box||(H)lp==sourceBox||(H)lp==hexBox)){
   SetTextColor((H)wp,WHITE);SetBkColor((H)wp,0x1d1410);return (I)fieldBrush;
  }
@@ -586,8 +687,11 @@ static __attribute__((noinline)) void runApp(void){
  struct {D style;I(*proc)(H,D,U,I);int a,b;H inst,icon,cursor,brush;char*menu,*name;}wc={0,proc,0,0,inst,appIcon,LoadCursorA(NULL,(H)32512),NULL,NULL,"EidoLive"};
  if(!RegisterClassA(&wc))ExitProcess(1);
  iconFont=makefont(15,400,"Segoe MDL2 Assets");
- medium=makefont(21,600,"Segoe UI");tiny=makefont(14,500,"Segoe UI");font=makefont(16,500,"Segoe UI");big=makefont(27,650,"Segoe UI");mono=makefont(18,600,"Consolas");
- win=CreateWindowExA(0,wc.name,"Eido Analyser",0x820a0000,36,15,738,428,NULL,NULL,inst,NULL);
+ homeTitle=makefont(34,600,"Segoe UI Semibold");homeTime=makefont(24,600,"Consolas");
+ homeBody=makefont(18,400,"Segoe UI");homeButton=makefont(19,600,"Segoe UI Semibold");
+ navText=makefont(14,400,"Segoe UI");navStrong=makefont(14,600,"Segoe UI Semibold");buttonText=makefont(15,600,"Segoe UI Semibold");
+ medium=makefont(21,600,"Segoe UI Semibold");tiny=makefont(14,400,"Segoe UI");font=makefont(15,400,"Segoe UI");big=makefont(27,600,"Segoe UI Semibold");mono=makefont(18,600,"Consolas");
+ win=CreateWindowExA(0x02000000,wc.name,"Eido Analyser",0x820a0000,36,15,FRAME_WIDTH,FRAME_HEIGHT,NULL,NULL,inst,NULL);
  hud=CreateWindowExA(0x08080088,wc.name,"Eido Overlay",0x80000000,40,40,HW,HH,NULL,NULL,inst,NULL);
  if(!win||!hud)ExitProcess(2);
  hudFont=CreateFontA(-20,0,0,0,700,0,0,0,1,0,0,4,0,"Segoe UI");
@@ -610,7 +714,7 @@ static __attribute__((noinline)) void runApp(void){
  hexBox=CreateWindowExA(0,"EDIT","",0x40010080,522,458,96,24,win,(H)52,inst,NULL);
  SendMessageA(hexBox,48,(U)mono,1);SendMessageA(hexBox,197,7,0);
  if(!hexBox||!box||!sourceBox||!fieldBrush)ExitProcess(6);
- CoInitializeEx(NULL,2);prefs(0);loadColors();loadFolder();syncSwitches();if(autoCheck)checkNow(0);canRead=prepare();local=canRead;if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");controls();tick();ShowWindow(win,1);SetTimer(win,1,fileState==2?16:250,NULL);
+ CoInitializeEx(NULL,2);prefs(0);loadColors();loadFolder();syncSwitches();if(autoCheck)checkNow(0);canRead=prepare();local=canRead;if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");sizeWindow();controls();tick();ShowWindow(win,1);SetTimer(win,1,fileState==2?16:250,NULL);
  U message[12];
  for(;;){
   if(changes){
@@ -635,7 +739,7 @@ static __attribute__((noinline)) void runApp(void){
    continue;
   }
   if((D)message[1]==256&&message[2]==27&&placing){action(8);continue;}
-  if((D)message[1]==256&&message[2]==27&&(joining||preferences)){action(preferences?18:4);continue;}
+  if((D)message[1]==256&&message[2]==27&&(joining||preferences)){action(privacy?32:preferences?18:4);continue;}
   if((D)message[1]==256&&message[2]==13&&GetFocus()==box&&joining){action(21);continue;}
   if(!IsDialogMessageA(win,message)){TranslateMessage(message);DispatchMessageA(message);}
  }

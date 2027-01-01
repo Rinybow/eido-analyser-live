@@ -1,20 +1,40 @@
 static H hexBox;
-enum { MINI=53,COPY_IMAGE,DEMO,LAST_BUTTON=DEMO };
+enum { MINI=53,COPY_IMAGE,DEMO,HOME,STATS,SETTINGS,NOTES,FIRST_VERSION,LAST_BUTTON=FIRST_VERSION+3 };
+static int preferences,notesOpen,releaseIndex;
 static int minimal,zoom=100,resizing,demoStep,tip;
-static H editFont;
+static H editFont,sourceFont,sourceBox;
 static char *toast;
 static int px(int n){return (n*zoom+50)/100;}
 static int logical(int n){return n*100/zoom;}
 static void notifyUser(char*message){
  toast=message;SetTimer(win,7,3200,NULL);InvalidateRect(win,NULL,0);
 }
+// Keep the current page and focus intact while dragging the resize grip.
+typedef struct {H child;int x,y,w,h;} Placement;
+static Placement positions[96];
+static int placed;
+static void resizeChildren(void){
+ for(int i=0;i<placed;i++){
+  Placement a=positions[i];
+  // No activation, visibility change, intermediate repaint or copied pixels.
+  SetWindowPos(a.child,NULL,px(a.x),px(a.y),px(a.w),px(a.h),0x11c);
+ }
+ RedrawWindow(win,NULL,NULL,0xa1); // invalidate parent and children without erasing
+}
 static void layout(H item,int x,int y,int width,int height){
+ if(placed<96)positions[placed++]=(Placement){item,x,y,width,height};
  SetWindowPos(item,NULL,px(x),px(y),px(width),px(height),0x54);
 }
 static void refreshEditFont(void){
  H next=CreateFontA(-px(18),0,0,0,600,0,0,0,1,0,0,5,0,"Consolas");
  if(!next)return;
  SendMessageA(box,48,(U)next,1);SendMessageA(hexBox,48,(U)next,1);
+ H source=CreateFontA(-px(16),0,0,0,400,0,0,0,1,0,0,5,0,"Segoe UI");
+ if(source){
+  SendMessageA(sourceBox,48,(U)source,1);
+  if(sourceFont)DeleteObject(sourceFont);
+  sourceFont=source;
+ }
  if(editFont)DeleteObject(editFont);
  editFont=next;
 }
@@ -22,12 +42,16 @@ static char*helpFor(int id){
  switch(id){
  case 2:return T("Génère un code à partager avec ton escouade","Generate a code for your squad");
  case 3:return T("Utilise le code reçu de ton hôte","Use the code from your host");
+ case 6:return T("Passer en anglais","Switch to French");
+ case 30:return T("Vérifier le chemin du fichier et les données partagées","Check the log path and shared data");
  case 7:return T("Survole un thème puis clique pour le garder","Hover to preview, click to save");
  case 8:return T("Place le texte puis valide sa position","Move the preview, then save its position");
  case 13:return T("Empêche tout déplacement en jeu","Prevent accidental movement in game");
  case 14:return T("Copie uniquement le code de session","Copy only the session code");
- case 17:return T("Consulte les temps de chaque Eidolon","View individual Eidolon timings");
- case 18:return T("Langue, apparence et mises à jour","Language, appearance and updates");
+ case STATS:
+ case 17:return id==17&&!compact?T("Retour à l’accueil","Return home"):T("Consulte les temps de chaque Eidolon","View individual Eidolon timings");
+ case SETTINGS:
+ case 18:return id==18&&preferences?T("Fermer cette page","Close this page"):T("Overlay, sauvegardes et mises à jour","Overlay, backups and updates");
  case 22:return T("Remplace le code de toute l'escouade","Replace the code for the entire squad");
  case 23:return T("Ouvre le bilan quand la nuit se termine","Open the recap when night ends");
  case 26:return T("Vérifie la version disponible sur GitHub","Check the latest version on GitHub");
@@ -42,3 +66,12 @@ static char*helpFor(int id){
  default:return NULL;
  }
 }
+// Device-space rasterization: map logical coordinates before drawing glyphs.
+static void mapUi(H dc){
+ if(zoom==100)return;
+ SetMapMode(dc,8);
+ SetWindowExtEx(dc,100,100,NULL);
+ SetViewportExtEx(dc,zoom,zoom,NULL);
+}
+static int preferredZoom=100;
+static H navText,navStrong,buttonText,homeTitle,homeTime,homeBody,homeButton;
