@@ -189,15 +189,20 @@ static void paint(H w,H dc){
  char s[400];
  if(preferences){paintPreferences(dc);return;}
  if(!joining&&!compact&&summary&&hist.count){paintSummary(dc,0);return;}
- sessionPanel(dc,l);
- if(compact)return;
-
- if(ix<0){
-  rect(dc,24,280,848,145,PANEL);
-  label(dc,50,304,medium,WHITE,local&&!fileState?T("EE.log introuvable","Log unavailable"):T("Aucune chasse détectée","No hunt detected"));
-  label(dc,50,355,font,DIM,local?"%LOCALAPPDATA%\\Warframe\\EE.log":mode?T("En attente de l'hôte","Waiting for host"):T("En attente du journal ou d'une session.","Waiting for EE.log or a shared session."));
+ if(!compact&&!joining&&ix<0){
+  label(dc,32,28,big,WHITE,T("Statistiques","Statistics"));
+  label(dc,32,73,font,DIM,T("Session en cours","Current session"));
+  roundBox(dc,32,119,848,209,SURFACE,EDGE);
+  glyph(dc,0xe9d2,66,163,OK);
+  label(dc,90,148,medium,WHITE,T("Aucune run pour le moment","No runs yet"));
+  label(dc,56,201,font,DIM,T("Les temps apparaîtront ici dès la première chasse détectée.","Timings will appear here as soon as the first hunt is detected."));
+  label(dc,56,257,font,mode==2?OK:!fileState?GOLD:OK,mode==2?T("En attente de l'hôte","Waiting for host"):!fileState?T("EE.log introuvable","EE.log not found"):T("En attente de la première run","Waiting for the first run"));
   return;
- }else{
+ }
+ sessionPanel(dc,l);
+ if(compact||ix<0)return;
+
+ {
   Run*r=hist.runs+ix;int best=NONE,tera=teraOnly(r);
   for(int i=0;i<hist.count;i++)if(tera?teraOnly(hist.runs+i):complete(hist.runs+i)){
    int rt=tera?teraTime(hist.runs+i):realtime(hist.runs+i);if(rt!=NONE&&(best==NONE||rt<best))best=rt;
@@ -382,8 +387,7 @@ static void action(int id){
  }
  if(id>=HOME&&id<=NOTES){
   if(themeOpen)chooseTheme(-1);
-  if(id==STATS&&(!hist.count||joining))return;
-  if(id==HOME&&joining){joining=badCode=0;SetWindowTextA(box,"");}
+  if((id==HOME||id==STATS)&&joining){joining=badCode=0;SetWindowTextA(box,"");}
   browsing=privacy=colorsOpen=demoStep=0;KillTimer(win,8);
   notesOpen=id==NOTES;releaseIndex=0;preferences=notesOpen||id==SETTINGS;advanced=id==SETTINGS;
   if(!preferences){summary=0;compact=id==HOME;minimal=0;}

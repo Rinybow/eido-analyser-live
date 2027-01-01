@@ -96,7 +96,7 @@ static void controls(void){
  if(rail()){
   for(int id=HOME;id<=NOTES;id++){
    SetWindowTextA(buttons[id],caption(id));layout(buttons[id],10,id==NOTES?designHeight()-138:id==SETTINGS?designHeight()-98:54+40*(id-HOME),156,36);
-   EnableWindow(buttons[id],id!=STATS||(!joining&&hist.count>0));
+
   }
  }
  if(rail()){
@@ -158,6 +158,7 @@ static void controls(void){
  }
  SetWindowTextA(buttons[31],caption(31));
  if(!rail())layout(buttons[31],width-192,2,94,31);
+ if(!compact&&!hist.count&&!joining)return;
  if(!compact&&summary&&hist.count&&!joining){
   place(COPY_IMAGE,442,56,155);place(49,603,56,150);place(27,758,56,114);return;
  }
@@ -324,9 +325,33 @@ static void sessionPanel(H dc,int l){
  int filled=233*phase.progress/1000;
  roundBox(dc,l+278,46,239,7,PANEL,EDGE);
  roundBox(dc,l+278,46,filled+6,7,c,c);
- int cx=l+281+filled;
- roundBox(dc,cx-10,39,21,21,BASE,EDGE);
- glyph(dc,phase.day?0xe706:0xe708,cx,49,c);
+ // Use a shared pixel center for the badge and its mark, independent of font bearings.
+ int saved=SaveDC(dc);
+ if(saved){
+  int cx=px(l+281+filled),cy=(px(46)+px(53))/2;
+  SetMapMode(dc,1);
+  int radius=px(11);
+  roundBox(dc,cx-radius,cy-radius,2*radius+1,2*radius+1,BASE,EDGE);
+  if(phase.day){
+   int r=px(3),ray=px(7),diag=px(5);
+   roundBox(dc,cx-r,cy-r,2*r+1,2*r+1,c,c);
+   for(int sign=-1;sign<=1;sign+=2){
+    for(int k=ray-1;k<=ray;k++){
+     rect(dc,cx+sign*k,cy,1,1,c);
+     rect(dc,cx,cy+sign*k,1,1,c);
+    }
+    for(int k=diag-1;k<=diag;k++){
+     rect(dc,cx+sign*k,cy-k,1,1,c);
+     rect(dc,cx+sign*k,cy+k,1,1,c);
+    }
+   }
+  }else{
+   int r=px(6),shift=px(3);
+   roundBox(dc,cx-r,cy-r,2*r+1,2*r+1,c,c);
+   roundBox(dc,cx-r+shift,cy-r-shift,2*r+1,2*r+1,BASE,BASE);
+  }
+  RestoreDC(dc,saved);
+ }
  char cycleLabel[80];
  sprintf(cycleLabel,"Cetus  /  %s  ·  %s",phase.day?T("Jour","Day"):T("Nuit","Night"),phase.observed?"EE.log":T("Estimation","Estimate"));
  panelText(dc,l+278,61,cycleLabel);

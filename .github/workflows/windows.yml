@@ -221,6 +221,11 @@ jobs:
               $w = [UI]::FindWindow('EidoLive','Eido Analyser')
               if ([UI]::Text($w,18) -ne 'Update') { throw "Fixture settings window missing" }
               if ([UI]::Text($w,31) -ne 'GitHub') { throw 'Home GitHub shortcut missing' }
+              ClickControl $w 57
+              if ([UI]::IsWindowVisible([UI]::GetDlgItem($w,53)) -or [UI]::IsWindowVisible([UI]::GetDlgItem($w,2))) { throw 'Empty statistics not opened' }
+              ClickControl $w 56
+              if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,53))) { throw 'Empty statistics return home' }
+              Write-Host 'Empty statistics navigation verified'
               [UI]::SendMessage($w,513,1,(15*65536+280)) | Out-Null
               if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,29))) { throw 'Orange notice click failed' }
               Start-Sleep -Milliseconds 500
