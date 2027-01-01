@@ -13,9 +13,11 @@ jobs:
           git checkout --detach "$GITHUB_SHA"
       - name: Verify published download via the repository ID
         if: github.repository_id == '1504973666'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           for name in version.json EidoAnalyser.exe; do
-            curl -fsS --retry 2 -H 'Accept: application/vnd.github.raw+json' "https://api.github.com/repositories/$GITHUB_REPOSITORY_ID/contents/downloads/$name?ref=main" -o "/tmp/$name"
+            curl -fsS --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw+json' "https://api.github.com/repositories/$GITHUB_REPOSITORY_ID/contents/downloads/$name?ref=main" -o "/tmp/$name"
           done
           echo "$(sha256sum /tmp/EidoAnalyser.exe | cut -d' ' -f1)" | grep -Fx "$(sed -n 's/.*EXE-SHA256=\([0-9a-f]*\).*/\1/p' /tmp/version.json)"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -371,3 +373,26 @@ jobs:
               Write-Host 'Repository ID live download, SHA-256, replacement and restart verified'
             } finally { if (!$old.HasExited -and $w) { [UI]::SendMessage($w,16,0,0) | Out-Null } }
           }
+  publish-016:
+    needs: smoke
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Rinybow/eido-analyser-live' && github.event.before == '7ae771aed1ed2a8aa6a6d4b6d6e700f8470495155f37191510b56630f7910351'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Publish verified Windows archive and English notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git clone --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY.git" .
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 release_notes.py > notes.md
+          cd downloads
+          zip=Eido-Analyser-0.16-Windows-x64.zip
+          echo "ccf270d569c0caa3e2bd19f521a73bc44db248dca217dbe34556d1e626756e5f  Eido-Analyser-0.16-Windows-x64.zip" | sha256sum -c -
+          echo "9e43c298eb5ad5e09aaf8d60386be6eb8d76d67421da1f73e03bc1e7a1875e1d  EidoAnalyser.exe" | sha256sum -c -
+          jq -r '.body' version.json >> ../notes.md
+          gh release create v0.16.0 "$zip" "$zip.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Eido Analyser v0.16.0 — Interface redesign" --notes-file ../notes.md
+          gh release view --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets,url | tee /tmp/latest.json
+          jq -e '.tagName=="v0.16.0" and (.isDraft|not) and (.isPrerelease|not) and (.assets|length)==2' /tmp/latest.json
