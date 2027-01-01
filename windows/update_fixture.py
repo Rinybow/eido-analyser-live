@@ -39,9 +39,21 @@ static void verifyLabels(H target){
  static int tested;
  if(tested||!mainSettings())return;
  tested=1;
- H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,205,40);
+ H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,260,70);
  if(!dc||!bmp)ExitProcess(74);
  H old=SelectObject(dc,bmp);
+ int originalZoom=zoom;
+ int scales[]={80,83,100,113,125,147,150};
+ for(int n=0;n<7;n++){
+  zoom=scales[n];
+  int w=px(156),h=px(36);
+  rect(dc,0,0,w,h,0xffffff);
+  DrawItem nav={1,HOME,0,1,0,buttons[HOME],dc,{0,0,w,h},0};
+  button(&nav);
+  for(int x=0;x<w;x++)if(GetPixel(dc,x,h-1)==0xffffff)ExitProcess(77);
+  for(int y=0;y<h;y++)if(GetPixel(dc,w-1,y)==0xffffff)ExitProcess(78);
+ }
+ zoom=originalZoom;
  for(int i=1;i<=45;i++)if(toggleValue(i)>=0){
   SetBkMode(dc,2);
   DrawItem item={1,i,0,1,0,buttons[i],dc,{0,0,182,40},0};

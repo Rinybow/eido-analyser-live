@@ -34,6 +34,7 @@ static void syncSwitches(void){
  for(int i=1;i<=LAST_BUTTON;i++)slide[i]=toggleValue(i)>0?12:0;
 }
 static I hoverProc(H w,D msg,U wp,I lp){
+ if(msg==20)return 1; // owner draw covers the entire client area
  int i=1;while(i<=LAST_BUTTON&&buttons[i]!=w)i++;
  if(i>LAST_BUTTON||!originals[i])return DefWindowProcA(w,msg,wp,lp);
  if(msg==512&&hot!=i){

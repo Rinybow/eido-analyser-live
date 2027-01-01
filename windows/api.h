@@ -43,6 +43,7 @@ API(user32,int,RegisterClassA,H);
 API(user32,H,LoadCursorA,H,H);
 API(user32,H,BeginPaint,H,H);
 API(user32,int,EndPaint,H,H);
+API(user32,int,RedrawWindow,H,H,H,D);
 API(user32,int,InvalidateRect,H,H,int);
 API(user32,int,FillRect,H,int*,H);
 API(user32,int,SetLayeredWindowAttributes,H,D,unsigned char,D);

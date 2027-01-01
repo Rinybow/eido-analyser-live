@@ -9,7 +9,20 @@ static int logical(int n){return n*100/zoom;}
 static void notifyUser(char*message){
  toast=message;SetTimer(win,7,3200,NULL);InvalidateRect(win,NULL,0);
 }
+// Keep the current page and focus intact while dragging the resize grip.
+typedef struct {H child;int x,y,w,h;} Placement;
+static Placement positions[96];
+static int placed;
+static void resizeChildren(void){
+ for(int i=0;i<placed;i++){
+  Placement a=positions[i];
+  // No activation, visibility change, intermediate repaint or copied pixels.
+  SetWindowPos(a.child,NULL,px(a.x),px(a.y),px(a.w),px(a.h),0x11c);
+ }
+ RedrawWindow(win,NULL,NULL,0xa1); // invalidate parent and children without erasing
+}
 static void layout(H item,int x,int y,int width,int height){
+ if(placed<96)positions[placed++]=(Placement){item,x,y,width,height};
  SetWindowPos(item,NULL,px(x),px(y),px(width),px(height),0x54);
 }
 static void refreshEditFont(void){
@@ -57,4 +70,4 @@ static void mapUi(H dc){
  SetViewportExtEx(dc,zoom,zoom,NULL);
 }
 static int preferredZoom=100;
-static H largeMark;
+static H navText,navStrong,buttonText;

@@ -45,6 +45,7 @@ static int peerUI,retireUI,copiedId,compact=1,joining,canRead,showClock=1;
 #include "chrome.h"
 #include "panels.h"
 typedef struct {D type,id,item,action,flags;H child,dc;int r[4];U data;} DrawItem;
+static D sidebarColor(void){return mix(BASE,SURFACE,4);}
 static void drawButton(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
  // Each owner-drawn button receives its own DC. TextOut defaults to an opaque background.
@@ -57,16 +58,20 @@ static void drawButton(DrawItem*b){
   if(current)glyph(b->dc,0xe76c,w-17,20,OK);
   return;
  }
- if(i>=HOME||(rail()&&!preferences&&(i==18||(i==17&&compact)))){
+ int focused=(b->flags&16)&&!(b->flags&0x200);
+ if(i>=HOME||(rail()&&(i==31||(!preferences&&(i==18||(i==17&&compact)))))){
   int nav=i==18?SETTINGS:i==17?STATS:i;
   int selected=nav==(notesOpen?NOTES:preferences?SETTINGS:compact?HOME:STATS);
-  D ink=disabled?DIM:selected?WHITE:amount[i]?WHITE:DIM;
-  rect(b->dc,0,0,w,h,SURFACE);
-  if(selected||amount[i]||(b->flags&16))
-   roundBox(b->dc,0,0,w,h,selected?PANEL:mix(SURFACE,PANEL,amount[i]*2),(b->flags&16)?OK:selected?PANEL:SURFACE);
-  if(selected)roundBox(b->dc,1,10,3,20,OK,OK);
-  glyph(b->dc,nav==HOME?0xe80f:nav==STATS?0xe9d2:nav==NOTES?0xe8a5:0xe713,21,20,selected?OK:ink);
-  label(b->dc,40,10,nav==NOTES?tiny:font,ink,caption(nav));return;
+  D base=sidebarColor(),ink=disabled?DIM:selected||amount[i]?WHITE:mix(DIM,WHITE,6);
+  D fill=down?mix(base,WHITE,2):selected?mix(base,WHITE,1):mix(base,PANEL,amount[i]);
+  rect(b->dc,0,0,w,h,base);
+  if(selected||amount[i]||focused||down)roundBox(b->dc,0,0,w,h,fill,focused?OK:fill);
+  if(selected)roundBox(b->dc,1,9,3,18,OK,OK);
+  glyph(b->dc,nav==HOME?0xe80f:nav==STATS?0xe9d2:nav==NOTES?0xe8a5:nav==31?0xe8a7:0xe713,19,h/2,ink);
+  SelectObject(b->dc,selected?navStrong:navText);SetTextColor(b->dc,ink);
+  int bounds[]={36,0,w-2,h};
+  DrawTextA(b->dc,nav==31?"GitHub":caption(nav),-1,bounds,4|32|0x800);
+  return;
  }
  int active=(i==8&&placing)||(i==7&&themeOpen);
  if(i==31){
@@ -83,7 +88,7 @@ static void drawButton(DrawItem*b){
   label(b->dc,10,3,font,WHITE,title[i-23]);
   label(b->dc,10,25,tiny,DIM,details[i-23]);
   if(i<25)rect(b->dc,10,h-1,w-24,1,EDGE);
-  roundBox(b->dc,x,14,39,20,mix(EDGE,OK,step),b->flags&16?WHITE:EDGE);
+  roundBox(b->dc,x,14,39,20,mix(EDGE,OK,step),focused?OK:EDGE);
   roundBox(b->dc,x+3+(step*18+6)/12,17,14,14,mix(WHITE,BASE,step),WHITE);
   return;
  }
@@ -91,7 +96,7 @@ static void drawButton(DrawItem*b){
   int step=slide[i],x=w-49;
   D track=disabled?PANEL:mix(EDGE,OK,step);
   rect(b->dc,0,0,w,h,SURFACE);
-  roundBox(b->dc,0,0,w,h,mix(PANEL,EDGE,amount[i]),(b->flags&16)?WHITE:EDGE);
+  roundBox(b->dc,0,0,w,h,mix(PANEL,EDGE,amount[i]),focused?OK:mix(PANEL,EDGE,4));
   roundBox(b->dc,x,10,38,20,track,track);
   int knob=x+3+(step*18+6)/12;
   D tint=disabled?DIM:mix(WHITE,BASE,step);
@@ -104,11 +109,11 @@ static void drawButton(DrawItem*b){
   symbol(b->dc,i,w/2,h/2,WHITE);return;
  }
  int primary=(i==2&&!disabled)||i==14||i==21;
- D fill=down?DIM:primary?mix(OK,WHITE,amount[i]):mix(PANEL,EDGE,amount[i]);
+ D fill=primary?mix(OK,down?BASE:WHITE,down?2:amount[i]/2):disabled?mix(SURFACE,PANEL,5):mix(PANEL,EDGE,down?9:amount[i]);
  rect(b->dc,0,0,w,h,(i==18||i==9||i==10||i==11)?BASE:SURFACE);
- roundBox(b->dc,0,0,w,h,fill,(b->flags&16)?WHITE:primary||active?OK:EDGE);
- SelectObject(b->dc,font);
- SetTextColor(b->dc,primary||down?BASE:active?OK:disabled?0x8c7967:WHITE);
+ roundBox(b->dc,0,0,w,h,fill,focused||active?OK:primary?fill:mix(fill,EDGE,5));
+ SelectObject(b->dc,buttonText);
+ SetTextColor(b->dc,primary?BASE:active?OK:disabled?0x8c7967:WHITE);
  int r[]={0,0,w,h};
  if(i==14&&copiedId==14){
   for(int k=0;k<4;k++)rect(b->dc,20+k,20+k,2,2,BASE);
@@ -123,7 +128,7 @@ static void drawButton(DrawItem*b){
   int bounds[]={0,0,0,0};
   DrawTextA(b->dc,caption(i),-1,bounds,32|0x400);
   if(bounds[2]+28<w){
-   glyph(b->dc,actionIcon(i),(w-bounds[2])/2-9,h/2,primary||down?BASE:disabled?DIM:OK);
+   glyph(b->dc,actionIcon(i),(w-bounds[2])/2-9,h/2,primary?BASE:disabled?DIM:OK);
    r[0]=22;
   }
  }
@@ -132,11 +137,24 @@ static void drawButton(DrawItem*b){
 }
 
 static void button(DrawItem*b){
- int saved=SaveDC(b->dc);
- if(!saved)return;
+ int width=b->r[2],height=b->r[3];
+ if(width<=0||height<=0)return;
+ H buffer=CreateCompatibleDC(b->dc),image=buffer?CreateCompatibleBitmap(b->dc,width,height):NULL;
+ H old=image?SelectObject(buffer,image):NULL;
  DrawItem item=*b;
- item.r[2]=logical(b->r[2]);item.r[3]=logical(b->r[3]);
- mapUi(b->dc);drawButton(&item);RestoreDC(b->dc,saved);
+ if(old)item.dc=buffer;
+ int saved=SaveDC(item.dc);
+ if(saved){
+  // Clear the physical edges too when the logical size rounds down.
+  rect(item.dc,0,0,width,height,SURFACE);
+  item.r[2]=(width*100+zoom/2)/zoom;
+  item.r[3]=(height*100+zoom/2)/zoom;
+  mapUi(item.dc);drawButton(&item);RestoreDC(item.dc,saved);
+  if(old)BitBlt(b->dc,0,0,width,height,buffer,0,0,0xcc0020);
+ }
+ if(old)SelectObject(buffer,old);
+ if(image)DeleteObject(image);
+ if(buffer)DeleteDC(buffer);
 }
 static void paint(H w,H dc){
  SetBkMode(dc,1);backdrop(dc,windowWidth(),designHeight());
@@ -159,12 +177,12 @@ static void paint(H w,H dc){
  }
  if(transition)rect(dc,0,34,windowWidth()*(9-transition)/9,2,mix(EDGE,OK,transition));
  if(rail()){
-  rect(dc,0,36,rail(),designHeight()-36,SURFACE);
-  rect(dc,rail()-1,36,1,designHeight()-36,EDGE);
-  DrawIconEx(dc,19,55,largeMark?largeMark:appIcon,34,34,0,NULL,3);
-  label(dc,60,62,font,WHITE,"Eido Analyser");
-  label(dc,22,designHeight()-178,tiny,DIM,T("PLUS","MORE"));
-  rect(dc,16,designHeight()-56,rail()-32,1,EDGE);
+  D base=sidebarColor(),line=mix(base,EDGE,6);
+  rect(dc,0,36,rail(),designHeight()-36,base);
+  rect(dc,rail()-1,36,1,designHeight()-36,line);
+  label(dc,18,designHeight()-165,tiny,DIM,T("Plus","More"));
+  rect(dc,60,designHeight()-156,rail()-78,1,line);
+  rect(dc,18,designHeight()-54,rail()-36,1,line);
  }
  SetViewportOrgEx(dc,px(rail()),px(36),NULL);
  int ix=view<0||view>=hist.count?hist.count-1:view,l=left();
@@ -526,7 +544,7 @@ static I proc(H w,D msg,U wp,I lp){
    int next=((short)lp+7)*100/windowWidth();
    if(next<80)next=80;
    if(next>150)next=150;
-   if(next!=preferredZoom){preferredZoom=next;sizeWindow();controls();InvalidateRect(win,NULL,0);}
+   if(next!=preferredZoom){preferredZoom=next;sizeWindow();resizeChildren();}
    return 0;
   }
   if(resizing&&(msg==514||msg==533)){resizing=0;if(msg==514)ReleaseCapture();return 0;}
@@ -575,6 +593,7 @@ static I proc(H w,D msg,U wp,I lp){
  if(w==hud&&msg==0x232&&!locked)prefs(1);
  if(msg==15&&w==hud)return DefWindowProcA(w,msg,wp,lp);
  if(msg==15){draw(w);return 0;}
+ if(msg==0x135&&fieldBrush)return (I)fieldBrush;
  if((msg==0x133||msg==0x138)&&((H)lp==box||(H)lp==sourceBox||(H)lp==hexBox)){
   SetTextColor((H)wp,WHITE);SetBkColor((H)wp,0x1d1410);return (I)fieldBrush;
  }
@@ -628,12 +647,13 @@ static __attribute__((noinline)) void runApp(void){
  char probe[33];
  if(!viewerCode("00000000000000000000000000000000",probe)||strcmp(probe,"977ab04ba641947e2831ba552048b4bf"))ExitProcess(3);
  receiveBackup();SetProcessDPIAware();inst=GetModuleHandleA(NULL);
- appIcon=LoadIconA(inst,(H)1);largeMark=LoadImageA(inst,(H)1,1,64,64,0x8000);taskbar=RegisterWindowMessageA("TaskbarCreated");
+ appIcon=LoadIconA(inst,(H)1);taskbar=RegisterWindowMessageA("TaskbarCreated");
  struct {D style;I(*proc)(H,D,U,I);int a,b;H inst,icon,cursor,brush;char*menu,*name;}wc={0,proc,0,0,inst,appIcon,LoadCursorA(NULL,(H)32512),NULL,NULL,"EidoLive"};
  if(!RegisterClassA(&wc))ExitProcess(1);
  iconFont=makefont(15,400,"Segoe MDL2 Assets");
- medium=makefont(21,600,"Segoe UI");tiny=makefont(14,500,"Segoe UI");font=makefont(16,500,"Segoe UI");big=makefont(27,650,"Segoe UI");mono=makefont(18,600,"Consolas");
- win=CreateWindowExA(0,wc.name,"Eido Analyser",0x820a0000,36,15,914,428,NULL,NULL,inst,NULL);
+ navText=makefont(14,400,"Segoe UI");navStrong=makefont(14,600,"Segoe UI Semibold");buttonText=makefont(15,600,"Segoe UI Semibold");
+ medium=makefont(21,600,"Segoe UI Semibold");tiny=makefont(14,400,"Segoe UI");font=makefont(15,400,"Segoe UI");big=makefont(27,600,"Segoe UI Semibold");mono=makefont(18,600,"Consolas");
+ win=CreateWindowExA(0x02000000,wc.name,"Eido Analyser",0x820a0000,36,15,914,428,NULL,NULL,inst,NULL);
  hud=CreateWindowExA(0x08080088,wc.name,"Eido Overlay",0x80000000,40,40,HW,HH,NULL,NULL,inst,NULL);
  if(!win||!hud)ExitProcess(2);
  hudFont=CreateFontA(-20,0,0,0,700,0,0,0,1,0,0,4,0,"Segoe UI");

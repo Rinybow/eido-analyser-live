@@ -87,6 +87,7 @@ static int mainSettings(void){return preferences&&!privacy&&!browsing&&!notesOpe
 static int windowWidth(void){return rail()+(mainSettings()?1150:preferences||compact?738:912);}
 static int designHeight(void){return preferences?620:smallHome()?306:compact?428:706;}
 static void controls(void){
+ placed=0;
  int l=left();
  for(int i=1;i<=32;i++)ShowWindow(buttons[i],0);
  int width=windowWidth();
@@ -94,13 +95,13 @@ static void controls(void){
  for(int i=35;i<=LAST_BUTTON;i++)if(buttons[i])ShowWindow(buttons[i],0);
  if(rail()){
   for(int id=HOME;id<=NOTES;id++){
-   SetWindowTextA(buttons[id],caption(id));layout(buttons[id],10,id==NOTES?designHeight()-149:id==SETTINGS?designHeight()-104:110+47*(id-HOME),156,40);
+   SetWindowTextA(buttons[id],caption(id));layout(buttons[id],10,id==NOTES?designHeight()-138:id==SETTINGS?designHeight()-98:54+40*(id-HOME),156,36);
    EnableWindow(buttons[id],id!=STATS||(!joining&&hist.count>0));
   }
  }
  if(rail()){
   SetWindowTextA(buttons[31],"GitHub");
-  layout(buttons[31],10,designHeight()-49,156,38);
+  layout(buttons[31],10,designHeight()-47,156,36);
  }
  ShowWindow(hexBox,0);ShowWindow(box,0);ShowWindow(sourceBox,0);
  if(preferences){
@@ -164,7 +165,7 @@ static void controls(void){
  if(!rail())place(18,l+540,49,126);
  else {
   SetWindowTextA(buttons[18],caption(18));
-  layout(buttons[18],10,designHeight()-104,156,40);ShowWindow(buttons[SETTINGS],0);
+  layout(buttons[18],10,designHeight()-98,156,36);ShowWindow(buttons[SETTINGS],0);
  }
  if(joining){
   place(0,l+22,147,455);place(15,l+494,143,156);
@@ -176,7 +177,7 @@ static void controls(void){
   if(hist.count||!compact){
    if(smallHome())place(17,l+224,213,218);
    else if(compact){
-    ShowWindow(buttons[STATS],0);SetWindowTextA(buttons[17],caption(17));layout(buttons[17],10,157,156,40);
+    ShowWindow(buttons[STATS],0);SetWindowTextA(buttons[17],caption(17));layout(buttons[17],10,94,156,36);
    }else place(17,573,603,105);
   }
  }

@@ -2,6 +2,8 @@
 
 ## 0.16.1
 
+- Refined sidebar spacing, typography and button states. Reduced resize flicker and fixed white button edges at fractional scales.
+
 - Text, controls and cards now render at the window’s actual resolution, including at 150% size.
 - Home, Statistics and Settings share a single sidebar. Compact mode hides it.
 - Read recent release notes in English or French from the bottom-left corner, next to Settings and GitHub.
