@@ -238,7 +238,7 @@ jobs:
               ClickPoint $w 820 368 1326
               ClickPoint $w 820 368 1326 514
               $picked=[UI]::Text($w,52)
-              if ($picked -notmatch '^#0[0-9A-F]F[0-9A-F]0[0-9A-F]$') { throw 'Palette preview failed' }
+              if ($picked -notmatch '^#0[0-9A-F]F[0-9A-F]0[0-9A-F]$') { throw "Palette preview failed  $picked width $([UI]::Width($w))" }
               [UI]::SendMessage([UI]::GetDlgItem($w,46),245,0,0) | Out-Null
               [UI]::SendMessage([UI]::GetDlgItem($w,18),245,0,0) | Out-Null
               $sizes = @(436,509,291,364)

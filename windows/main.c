@@ -544,14 +544,14 @@ static I proc(H w,D msg,U wp,I lp){
   }
   if(msg==514||msg==533){
    if(pickerDrag>=0||scrollDrag){
-    if(pickerDrag>=0)saveColors();
+    if(pickerDrag>=0){if(msg==514)pickColor(x,y);saveColors();}
     pickerDrag=-1;scrollDrag=0;if(msg==514)ReleaseCapture();
     InvalidateRect(win,NULL,0);return 0;
    }
   }
   if(mainSettings()&&colorsOpen){
    if(msg==513){colorPress(x,y);return 0;}
-   if(msg==512&&pickerDrag>=0){pickColor(x,y);return 0;}
+   if(msg==512&&(wp&1)&&pickerDrag>=0){pickColor(x,y);return 0;}
   }
   if(summary&&!compact&&!preferences&&!joining&&hist.count){
    if(msg==522){followRow=0;scrollRuns(runScroll-(short)(wp>>16)*ROW_HEIGHT/120);InvalidateRect(win,NULL,0);return 0;}
