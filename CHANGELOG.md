@@ -2,6 +2,7 @@
 
 ## 0.16.1
 
+- Access Privacy, language and live theme previews from the bottom of the sidebar.
 - Statistics opens before the first run and fills in automatically. Centered the Cetus cycle marker.
 - Refined sidebar spacing, typography and button states. Reduced resize flicker and fixed white button edges at fractional scales.
 

@@ -135,7 +135,7 @@ jobs:
               [UI]::SendMessage($button,245,0,0) | Out-Null
               if ($id -eq 7) {
                 $themeIndex++
-                ClickPoint $window 456 (200+35*$themeIndex) 1326
+                ClickPoint $window 80 (280+31*$themeIndex) 1326
                 foreach ($setting in 5,6,8,13,19,23,24,25,26,28,30,35,37,38,39,40,41,42) {
                   if (![UI]::IsWindowVisible([UI]::GetDlgItem($window,$setting))) { throw "Setting hidden: $setting" }
                 }
@@ -221,6 +221,19 @@ jobs:
               $w = [UI]::FindWindow('EidoLive','Eido Analyser')
               if ([UI]::Text($w,18) -ne 'Update') { throw "Fixture settings window missing" }
               if ([UI]::Text($w,31) -ne 'GitHub') { throw 'Home GitHub shortcut missing' }
+              foreach ($id in 30,6,7) {
+                if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,$id))) { throw "Missing footer control $id" }
+              }
+              ClickControl $w 30
+              if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,51))) { throw 'Privacy from Home' }
+              ClickControl $w 32
+              ClickControl $w 6
+              if ([UI]::Text($w,6) -ne 'Français') { throw 'Home language switch' }
+              ClickControl $w 6
+              ClickControl $w 7
+              ClickPoint $w 80 88 914
+              if ([UI]::Text($w,7) -ne 'Cetus') { throw 'Home theme switch' }
+              Write-Host 'Sidebar shortcuts verified'
               ClickControl $w 57
               if ([UI]::IsWindowVisible([UI]::GetDlgItem($w,53)) -or [UI]::IsWindowVisible([UI]::GetDlgItem($w,2))) { throw 'Empty statistics not opened' }
               ClickControl $w 56
@@ -233,7 +246,7 @@ jobs:
               $names = @('Cetus','Aurora','Dusk','Orokin','Amber','Midnight','Amethyst','Sakura','Arctic','Crimson','OLED')
               foreach ($idx in 0..10) {
                 ClickControl $w 7
-                ClickPoint $w 456 (200+35*$idx) 1326
+                ClickPoint $w 80 (280+31*$idx) 1326
                 if ([UI]::Text($w,7) -ne $names[$idx]) { throw "Dropdown failed for $idx" }
               }
               ClickControl $w 55

@@ -59,21 +59,24 @@ static void drawButton(DrawItem*b){
   return;
  }
  int focused=(b->flags&16)&&!(b->flags&0x200);
- if(i>=HOME||(rail()&&(i==31||(!preferences&&(i==18||(i==17&&compact)))))){
+ if(i>=HOME||(rail()&&(i==31||i==6||i==7||i==30||(!preferences&&(i==18||(i==17&&compact)))))){
   int nav=i==18?SETTINGS:i==17?STATS:i;
-  int selected=nav==(notesOpen?NOTES:preferences?SETTINGS:compact?HOME:STATS);
+  int selected=nav==(privacy?30:notesOpen?NOTES:preferences?SETTINGS:compact?HOME:STATS);
   D base=sidebarColor(),ink=disabled?DIM:selected||amount[i]?WHITE:mix(DIM,WHITE,6);
   D fill=down?mix(base,WHITE,2):selected?mix(base,WHITE,1):mix(base,PANEL,amount[i]);
   rect(b->dc,0,0,w,h,base);
   if(selected||amount[i]||focused||down)roundBox(b->dc,0,0,w,h,fill,focused?OK:fill);
   if(selected)roundBox(b->dc,1,9,3,18,OK,OK);
-  glyph(b->dc,nav==HOME?0xe80f:nav==STATS?0xe9d2:nav==NOTES?0xe8a5:nav==31?0xe8a7:0xe713,19,h/2,ink);
+  glyph(b->dc,nav==HOME?0xe80f:nav==STATS?0xe9d2:nav==NOTES?0xe8a5:nav==31?0xe8a7:nav==30?0xe72e:nav==6?0xe774:nav==7?0xe790:0xe713,19,h/2,ink);
   SelectObject(b->dc,selected?navStrong:navText);SetTextColor(b->dc,ink);
   int bounds[]={36,0,w-2,h};
-  DrawTextA(b->dc,nav==31?"GitHub":caption(nav),-1,bounds,4|32|0x800);
+  char *title=nav==30?T("Confidentialité","Privacy"):nav==31?"GitHub":caption(nav);
+  DrawTextA(b->dc,title,-1,bounds,4|32|0x800);
+  if(nav==7)glyph(b->dc,0xe70e,w-14,h/2,DIM);
+  if(nav==6)glyph(b->dc,0xe8ab,w-14,h/2,DIM);
   return;
  }
- int active=(i==8&&placing)||(i==7&&themeOpen);
+ int active=i==8&&placing;
  if(i==31){
   rect(b->dc,0,0,w,h,mix(SURFACE,EDGE,amount[i]));
   SelectObject(b->dc,tiny);SetTextColor(b->dc,down?WHITE:OK);
@@ -120,11 +123,7 @@ static void drawButton(DrawItem*b){
   for(int k=0;k<9;k++)rect(b->dc,23+k,23-k,2,2,BASE);
   r[0]=16;
  }
- if(i==7){
-  roundBox(b->dc,12,12,16,16,OK,OK);
-  label(b->dc,35,11,tiny,DIM,T("Thème","Theme"));r[0]=69;r[2]=w-24;SelectObject(b->dc,tiny);SetTextColor(b->dc,WHITE);
-  glyph(b->dc,themeOpen?0xe70e:0xe70d,w-17,h/2,WHITE);
- }else if(actionIcon(i)&&!(i==14&&copiedId==14)){
+ if(actionIcon(i)&&!(i==14&&copiedId==14)){
   int bounds[]={0,0,0,0};
   DrawTextA(b->dc,caption(i),-1,bounds,32|0x400);
   if(bounds[2]+28<w){
@@ -180,9 +179,23 @@ static void paint(H w,H dc){
   D base=sidebarColor(),line=mix(base,EDGE,6);
   rect(dc,0,36,rail(),designHeight()-36,base);
   rect(dc,rail()-1,36,1,designHeight()-36,line);
-  label(dc,18,designHeight()-165,tiny,DIM,T("Plus","More"));
-  rect(dc,60,designHeight()-156,rail()-78,1,line);
-  rect(dc,18,designHeight()-54,rail()-36,1,line);
+  if(themeOpen){
+   int top=themeTop();
+   label(dc,18,top-28,navStrong,WHITE,T("Thème","Theme"));
+   for(int i=0;i<THEME_COUNT;i++){
+    int y=top+i*THEME_STEP;
+    if(themeHover==i||theme==i)roundBox(dc,10,y,156,30,PANEL,i==theme?OK:PANEL);
+    roundBox(dc,20,y+7,16,16,colors[i][1],colors[i][3]);
+    roundBox(dc,26,y+12,9,9,colors[i][4],colors[i][4]);
+    label(dc,45,y+5,navText,i==theme?OK:WHITE,themeName(i));
+    if(theme==i)glyph(dc,0xe73e,150,y+15,OK);
+   }
+  }else{
+   int heading=designHeight()-FOOTER_START-26;
+   label(dc,18,heading,tiny,DIM,T("Plus","More"));
+   rect(dc,60,heading+9,rail()-78,1,line);
+   rect(dc,18,designHeight()-54,rail()-36,1,line);
+  }
  }
  SetViewportOrgEx(dc,px(rail()),px(36),NULL);
  int ix=view<0||view>=hist.count?hist.count-1:view,l=left();
@@ -394,9 +407,9 @@ static void action(int id){
   if(!hunting){transition=8;SetTimer(win,2,16,NULL);}
   sizeWindow();controls();redraw();return;
  }
- if(id==7&&mainSettings()){
+ if(id==7&&rail()){
   if(themeOpen){chooseTheme(-1);return;}
-  themeHover=theme;themeOpen=1;controls();SetFocus(buttons[7]);SetCapture(win);redraw();return;
+  themeHover=theme;themeOpen=1;controls();SetFocus(win);SetCapture(win);redraw();return;
  }
  if(themeOpen)chooseTheme(-1);
  if(!hunting&&(id==18||id==27||id==17||id==3||id==30||id==32||id==46)){
@@ -520,7 +533,15 @@ static void action(int id){
   if(!folder[0])pickFolder();
   else{saveRuns=!saveRuns;archiveResult=0;saveFolder();}
  }
- else if(id==30||id==32){privacy=id==30;advanced=!privacy;sizeWindow();}
+ else if(id==30){
+  if(privacy)return;
+  priorPreferences=preferences;priorNotes=notesOpen;priorBrowsing=browsing;priorColors=colorsOpen;
+  notesOpen=browsing=colorsOpen=advanced=demoStep=0;KillTimer(win,8);
+  preferences=privacy=1;sizeWindow();
+ }else if(id==32&&privacy){
+  privacy=0;preferences=priorPreferences;notesOpen=priorNotes;browsing=priorBrowsing;colorsOpen=priorColors;
+  advanced=preferences&&!notesOpen;sizeWindow();
+ }
  else if(id==23)autoNight=!autoNight;
  else if(id==24)toTray=!toTray;
  else if(id==25){diagnostics=!diagnostics;events=0;}
@@ -554,8 +575,8 @@ static I proc(H w,D msg,U wp,I lp){
   if(resizing&&(msg==514||msg==533)){resizing=0;if(msg==514)ReleaseCapture();return 0;}
  }
  if(w==win&&themeOpen){
-  int x=logical((short)lp)-rail(),y=logical((short)(lp>>16))-36;
-  int row=x>=228&&x<410&&y>=151&&y<151+35*THEME_COUNT?(y-151)/35:-1;
+  int x=logical((short)lp),y=logical((short)(lp>>16))-themeTop();
+  int row=x>=10&&x<166&&y>=0&&y<THEME_STEP*THEME_COUNT?y/THEME_STEP:-1;
   if(msg==512&&themeHover!=row){themeHover=row;InvalidateRect(win,NULL,0);for(int i=1;i<=LAST_BUTTON;i++)if(buttons[i])InvalidateRect(buttons[i],NULL,0);return 0;}
   if(msg==513){chooseTheme(row);return 0;}
   if(msg==533||msg==31||(msg==6&&!(wp&65535))){chooseTheme(-1);return 0;}

@@ -6,7 +6,7 @@ static void roundBox(H dc,int x,int y,int w,int h,D fill,D edge){
 }
 
 #include "color_panel.h"
-static int privacy;
+static int privacy,priorPreferences,priorNotes,priorBrowsing,priorColors;
 static int preferences,badCode;
 static H fieldBrush;
 static char opacity[24];
@@ -86,6 +86,12 @@ static void place(int id,int x,int y,int width){
 static int mainSettings(void){return preferences&&!privacy&&!browsing&&!notesOpen;}
 static int windowWidth(void){return rail()+(mainSettings()?1150:preferences||compact?738:912);}
 static int designHeight(void){return preferences?620:smallHome()?306:compact?428:706;}
+enum { FOOTER_START=237, FOOTER_STEP=36, THEME_STEP=31 };
+static int themeTop(void){return designHeight()-THEME_COUNT*THEME_STEP-14;}
+static void sidebarItem(int id,int row){
+ SetWindowTextA(buttons[id],id==31?"GitHub":caption(id));
+ layout(buttons[id],10,designHeight()-FOOTER_START+row*FOOTER_STEP,156,34);
+}
 static void controls(void){
  placed=0;
  EnableWindow(buttons[9],hist.count>1&&view!=0);
@@ -95,13 +101,16 @@ static void controls(void){
  int width=windowWidth();
  for(int i=33;i<=34;i++)layout(buttons[i],width-44*(35-i),0,44,35);
  for(int i=35;i<=LAST_BUTTON;i++)if(buttons[i])ShowWindow(buttons[i],0);
- if(rail()){
-  for(int id=HOME;id<=NOTES;id++){
-   SetWindowTextA(buttons[id],caption(id));layout(buttons[id],10,id==NOTES?designHeight()-138:id==SETTINGS?designHeight()-98:54+40*(id-HOME),156,36);
-
+ if(rail()&&!themeOpen){
+  for(int id=HOME;id<=STATS;id++){
+   SetWindowTextA(buttons[id],caption(id));
+   layout(buttons[id],10,54+40*(id-HOME),156,36);
   }
- }
- if(rail()){
+  sidebarItem(NOTES,0);
+  sidebarItem(preferences||(!compact&&summary&&hist.count&&!joining)?SETTINGS:18,1);
+  sidebarItem(30,2);
+  sidebarItem(6,3);
+  sidebarItem(7,4);
   SetWindowTextA(buttons[31],"GitHub");
   layout(buttons[31],10,designHeight()-47,156,36);
  }
@@ -126,17 +135,12 @@ static void controls(void){
    return;
   }
   if(!themeOpen&&!hunting)place(DEMO,510,22,mode?94:140);
-  place(46,318,22,184);place(30,718,22,248);place(18,978,22,126);
-  place(6,36,103,182);place(7,228,103,182);
+  place(46,318,22,184);place(18,978,22,126);
   place(5,36,151,182);place(38,228,151,182);
   place(19,36,199,182);place(13,228,199,182);
   place(40,36,247,182);place(41,228,247,182);
   place(39,36,295,182);place(12,228,295,182);
   place(8,36,343,182);place(20,228,343,182);
-  if(themeOpen){
-   int ids[]={38,13,41,12,20};
-   for(int i=0;i<5;i++)ShowWindow(buttons[ids[i]],0);
-  }
   EnableWindow(buttons[38],autoHud);
   EnableWindow(buttons[8],!hunting&&!locked);EnableWindow(buttons[20],!locked);EnableWindow(buttons[13],!placing);
   if(mode)place(16,609,22,106);
@@ -166,10 +170,6 @@ static void controls(void){
  }
  if(compact&&!joining)place(MINI,l+540,6,126);
  if(!rail())place(18,l+540,49,126);
- else {
-  SetWindowTextA(buttons[18],caption(18));
-  layout(buttons[18],10,designHeight()-98,156,36);ShowWindow(buttons[SETTINGS],0);
- }
  if(joining){
   place(0,l+22,147,455);place(15,l+494,143,156);
   place(4,l+16,219,192);place(21,l+224,219,426);
@@ -179,9 +179,9 @@ static void controls(void){
   else place(4,l+454,213,196);
   if(hist.count||!compact){
    if(smallHome())place(17,l+224,213,218);
-   else if(compact){
+   else if(compact&&!themeOpen){
     ShowWindow(buttons[STATS],0);SetWindowTextA(buttons[17],caption(17));layout(buttons[17],10,94,156,36);
-   }else place(17,573,603,105);
+   }else if(!compact)place(17,573,603,105);
   }
  }
  if(!joining&&!compact&&hist.count)place(27,686,603,186);
@@ -214,6 +214,7 @@ static void paintPreferences(H dc){
  if(notesOpen){paintNotes(dc);return;}
  if(browsing){paintArchive(dc);return;}
  if(privacy){
+  label(dc,176,25,medium,WHITE,T("Confidentialité et sécurité","Privacy and security"));
   roundBox(dc,26,91,670,108,SURFACE,EDGE);
   label(dc,42,104,font,WHITE,T("Accès au jeu","Game access"));
   panelText(dc,42,125,mode==2?T("Client · Aucun fichier de jeu ouvert","Client · No game files open"):
@@ -237,6 +238,7 @@ static void paintPreferences(H dc){
  label(dc,26,22,big,WHITE,T("Réglages","Settings"));
  panelText(dc,28,61,persistError?T("Échec de sauvegarde","Save failed"):T("Préférences enregistrées localement","Preferences saved locally"));
  roundBox(dc,22,91,402,305,SURFACE,EDGE);
+ label(dc,38,106,medium,WHITE,T("Overlay en jeu","In-game overlay"));
  roundBox(dc,22,405,402,152,SURFACE,EDGE);
  panelText(dc,38,413,placing?T("Déplace puis valide","Drag, then save"):T("Aperçu de l'overlay","Overlay preview"));
  drawOverlay(dc);
@@ -246,17 +248,6 @@ static void paintPreferences(H dc){
   if(stage<7)rect(dc,225,465,176,24,SURFACE);
   if(stage<6)rect(dc,40+71*(stage>1?stage-1:0),490,362-71*(stage>1?stage-1:0),26,SURFACE);
   if(stage<6)rect(dc,40,516,362,28,SURFACE);
- }
- if(themeOpen){
-  roundBox(dc,224,146,190,396,BASE,EDGE);
-  for(int i=0;i<THEME_COUNT;i++){
-   int y=151+i*35;
-   if(themeHover==i||theme==i)roundBox(dc,229,y,180,33,i==themeHover?PANEL:SURFACE,i==theme?OK:EDGE);
-   roundBox(dc,238,y+7,20,20,colors[i][1],colors[i][3]);
-   roundBox(dc,246,y+12,12,12,colors[i][4],colors[i][4]);
-   label(dc,267,y+7,font,i==theme?OK:WHITE,themeName(i));
-   if(theme==i)glyph(dc,0xe73e,394,y+16,OK);
-  }
  }
  if(colorsOpen){paintColors(dc);return;}
  SetViewportOrgEx(dc,px(rail()+410),px(36),NULL);
