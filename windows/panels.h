@@ -54,6 +54,11 @@ static char *caption(int id){
  case 46:return colorsOpen?T("Général","General"):T("Couleurs","Colors");
  case 47:return T("Couleur par défaut","Reset color");
  case 48:return T("Tout réinitialiser","Reset all colors");
+ case NOTES:return T("Notes de version","Release notes");
+ case FIRST_VERSION:return VERSION;
+ case FIRST_VERSION+1:return "v0.16.0";
+ case FIRST_VERSION+2:return "v0.15.2";
+ case FIRST_VERSION+3:return "v0.15.1";
  case HOME:return T("Accueil","Home");
  case STATS:return T("Statistiques","Statistics");
  case SETTINGS:return T("Réglages","Settings");
@@ -78,7 +83,7 @@ static void place(int id,int x,int y,int width){
  layout(b,rail()+x,y+36,width,id?40:32);
  InvalidateRect(b,NULL,0);
 }
-static int mainSettings(void){return preferences&&!privacy&&!browsing;}
+static int mainSettings(void){return preferences&&!privacy&&!browsing&&!notesOpen;}
 static int windowWidth(void){return rail()+(mainSettings()?1150:preferences||compact?738:912);}
 static int designHeight(void){return preferences?620:smallHome()?306:compact?428:706;}
 static void controls(void){
@@ -88,13 +93,22 @@ static void controls(void){
  for(int i=33;i<=34;i++)layout(buttons[i],width-44*(35-i),0,44,35);
  for(int i=35;i<=LAST_BUTTON;i++)if(buttons[i])ShowWindow(buttons[i],0);
  if(rail()){
-  for(int id=HOME;id<=SETTINGS;id++){
-   SetWindowTextA(buttons[id],caption(id));layout(buttons[id],10,110+47*(id-HOME),156,40);
+  for(int id=HOME;id<=NOTES;id++){
+   SetWindowTextA(buttons[id],caption(id));layout(buttons[id],10,id==NOTES?designHeight()-149:id==SETTINGS?designHeight()-104:110+47*(id-HOME),156,40);
    EnableWindow(buttons[id],id!=STATS||(!joining&&hist.count>0));
   }
  }
+ if(rail()){
+  SetWindowTextA(buttons[31],"GitHub");
+  layout(buttons[31],10,designHeight()-49,156,38);
+ }
  ShowWindow(hexBox,0);ShowWindow(box,0);ShowWindow(sourceBox,0);
  if(preferences){
+  if(notesOpen){
+   place(18,568,22,126);
+   for(int i=0;i<4;i++)place(FIRST_VERSION+i,26,106+i*48,146);
+   return;
+  }
   if(browsing){
    place(18,568,22,126);place(45,408,22,142);EnableWindow(buttons[45],!loading);
    if(!loading&&saved.count){
@@ -106,7 +120,7 @@ static void controls(void){
   if(privacy){
    place(32,26,22,126);place(18,568,22,126);
    layout(sourceBox,rail()+42,183,638,30);
-   place(31,477,501,204);return;
+   return;
   }
   if(!themeOpen&&!hunting)place(DEMO,510,22,mode?94:140);
   place(46,318,22,184);place(30,718,22,248);place(18,978,22,126);
@@ -142,7 +156,7 @@ static void controls(void){
   return;
  }
  SetWindowTextA(buttons[31],caption(31));
- layout(buttons[31],width-192,2,94,31);
+ if(!rail())layout(buttons[31],width-192,2,94,31);
  if(!compact&&summary&&hist.count&&!joining){
   place(COPY_IMAGE,442,56,155);place(49,603,56,150);place(27,758,56,114);return;
  }
@@ -150,7 +164,7 @@ static void controls(void){
  if(!rail())place(18,l+540,49,126);
  else {
   SetWindowTextA(buttons[18],caption(18));
-  layout(buttons[18],10,204,156,40);ShowWindow(buttons[SETTINGS],0);
+  layout(buttons[18],10,designHeight()-104,156,40);ShowWindow(buttons[SETTINGS],0);
  }
  if(joining){
   place(0,l+22,147,455);place(15,l+494,143,156);
@@ -192,7 +206,9 @@ static void sizeWindow(void){
 }
 static void panelText(H dc,int x,int y,char*s){label(dc,x,y,tiny,DIM,s);}
 #include "history_panel.h"
+#include "notes.h"
 static void paintPreferences(H dc){
+ if(notesOpen){paintNotes(dc);return;}
  if(browsing){paintArchive(dc);return;}
  if(privacy){
   roundBox(dc,26,91,670,108,SURFACE,EDGE);

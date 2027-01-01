@@ -122,6 +122,11 @@ jobs:
             [UI]::SendMessage([UI]::GetDlgItem($window,17),245,0,0) | Out-Null
             [UI]::SendMessage([UI]::GetDlgItem($window,56),245,0,0) | Out-Null
             if (![UI]::IsWindowVisible([UI]::GetDlgItem($window,53))) { throw 'Home navigation failed' }
+            foreach ($id in 59,61,60,56) {
+              $item=[UI]::GetDlgItem($window,$id)
+              if (![UI]::IsWindowVisible($item)) { throw "Notes navigation $id" }
+              [UI]::SendMessage($item,245,0,0) | Out-Null
+            }
             Write-Host 'Resize, compact mode and sidebar navigation verified'
             $themeIndex = 0
             foreach ($id in 18,7,7,6,6,19,19,30,32,23,23,24,24,25,25,30,32,18,3,21,4,17,27,27,17,18,5,5,18) {

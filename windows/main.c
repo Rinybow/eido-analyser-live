@@ -2,7 +2,7 @@
 #include "../timing.h"
 #include "tail.h"
 #include "net.h"
-static H win,hud,inst,box,buttons[59],font,big,mono;
+static H win,hud,inst,box,buttons[64],font,big,mono;
 static int local,english=1,placing,standby=1,saveRuns,theme,shown,autoHud=1,hunting,alpha=255,locked,view=-1,lastSeen,netok;
 static int showLast=1,showShrine=1,scaleIndex,online,state,rtt,pendingSummary;
 static char info[200];
@@ -49,22 +49,30 @@ static void drawButton(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
  // Each owner-drawn button receives its own DC. TextOut defaults to an opaque background.
  SetBkMode(b->dc,1);
+ if(i>=FIRST_VERSION){
+  int current=i==FIRST_VERSION+releaseIndex;
+  rect(b->dc,0,0,w,h,BASE);
+  roundBox(b->dc,0,0,w,h,current?PANEL:mix(BASE,PANEL,amount[i]),current?OK:EDGE);
+  label(b->dc,18,9,font,current?OK:WHITE,caption(i));
+  if(current)glyph(b->dc,0xe76c,w-17,20,OK);
+  return;
+ }
  if(i>=HOME||(rail()&&!preferences&&(i==18||(i==17&&compact)))){
   int nav=i==18?SETTINGS:i==17?STATS:i;
-  int selected=nav==(preferences?SETTINGS:compact?HOME:STATS);
+  int selected=nav==(notesOpen?NOTES:preferences?SETTINGS:compact?HOME:STATS);
   D ink=disabled?DIM:selected?WHITE:amount[i]?WHITE:DIM;
   rect(b->dc,0,0,w,h,SURFACE);
   if(selected||amount[i]||(b->flags&16))
    roundBox(b->dc,0,0,w,h,selected?PANEL:mix(SURFACE,PANEL,amount[i]*2),(b->flags&16)?OK:selected?PANEL:SURFACE);
   if(selected)roundBox(b->dc,1,10,3,20,OK,OK);
-  glyph(b->dc,nav==HOME?0xe80f:nav==STATS?0xe9d2:0xe713,21,20,selected?OK:ink);
-  label(b->dc,40,9,font,ink,caption(nav));return;
+  glyph(b->dc,nav==HOME?0xe80f:nav==STATS?0xe9d2:nav==NOTES?0xe8a5:0xe713,21,20,selected?OK:ink);
+  label(b->dc,40,10,nav==NOTES?tiny:font,ink,caption(nav));return;
  }
  int active=(i==8&&placing)||(i==7&&themeOpen);
- if(i==31&&!privacy){
+ if(i==31){
   rect(b->dc,0,0,w,h,mix(SURFACE,EDGE,amount[i]));
   SelectObject(b->dc,tiny);SetTextColor(b->dc,down?WHITE:OK);
-  glyph(b->dc,0xe8a7,12,h/2,OK);int link[]={15,0,w,h};DrawTextA(b->dc,"GitHub",-1,link,1|4|32);
+  glyph(b->dc,0xe8a7,rail()?21:12,h/2,OK);int link[]={rail()?0:15,0,w,h};DrawTextA(b->dc,"GitHub",-1,link,1|4|32);
   return;
  }
  if(i>=23&&i<=25&&w>400){
@@ -155,10 +163,8 @@ static void paint(H w,H dc){
   rect(dc,rail()-1,36,1,designHeight()-36,EDGE);
   DrawIconEx(dc,19,55,largeMark?largeMark:appIcon,34,34,0,NULL,3);
   label(dc,60,62,font,WHITE,"Eido Analyser");
-  rect(dc,16,designHeight()-75,rail()-32,1,EDGE);
-  roundBox(dc,20,designHeight()-49,9,9,mode==2?(state==1?OK:GOLD):fileState==1?OK:GOLD,BASE);
-  label(dc,38,designHeight()-57,font,WHITE,mode==2?"Client":mode?T("Hôte","Host"):"Solo");
-  label(dc,38,designHeight()-34,tiny,DIM,mode==2?T("Relais","Relay"):fileState==1?T("EE.log actif","EE.log active"):T("En attente","Waiting"));
+  label(dc,22,designHeight()-178,tiny,DIM,T("PLUS","MORE"));
+  rect(dc,16,designHeight()-56,rail()-32,1,EDGE);
  }
  SetViewportOrgEx(dc,px(rail()),px(36),NULL);
  int ix=view<0||view>=hist.count?hist.count-1:view,l=left();
@@ -353,12 +359,15 @@ static void chooseTheme(int index){
  controls();redraw();
 }
 static void action(int id){
- if(id>=HOME&&id<=SETTINGS){
+ if(id>=FIRST_VERSION&&id<=LAST_BUTTON&&notesOpen){
+  releaseIndex=id-FIRST_VERSION;controls();redraw();return;
+ }
+ if(id>=HOME&&id<=NOTES){
   if(themeOpen)chooseTheme(-1);
   if(id==STATS&&(!hist.count||joining))return;
   if(id==HOME&&joining){joining=badCode=0;SetWindowTextA(box,"");}
   browsing=privacy=colorsOpen=demoStep=0;KillTimer(win,8);
-  preferences=advanced=id==SETTINGS;
+  notesOpen=id==NOTES;releaseIndex=0;preferences=notesOpen||id==SETTINGS;advanced=id==SETTINGS;
   if(!preferences){summary=0;compact=id==HOME;minimal=0;}
   if(!hunting){transition=8;SetTimer(win,2,16,NULL);}
   sizeWindow();controls();redraw();return;
@@ -375,17 +384,17 @@ static void action(int id){
  if(id==34){SendMessageA(win,16,0,0);return;}
  if(id==33){ShowWindow(win,6);return;}
  if(id==42&&preferences&&advanced&&folder[0]){openArchive();sizeWindow();controls();redraw();return;}
+ if(id==31){
+  if(ShellExecuteW(win,L("open"),L("https://github.com/Rinybow/eido-analyser-live"),NULL,NULL,1)<=32)
+   notifyUser(T("Ouverture de GitHub impossible","Could not open GitHub"));
+  return;
+ }
  if(browsing){
   if(id==18){browsing=0;sizeWindow();}
   else if(id==43&&!loading&&selected+1<saved.count)selected++;
   else if(id==44&&!loading&&selected>0)selected--;
   else if(id==45&&!loading)openArchive();
   controls();redraw();return;
- }
- if(id==31&&(!preferences||privacy)){
-  if(ShellExecuteW(win,L("open"),L("https://github.com/Rinybow/eido-analyser-live"),NULL,NULL,1)<=32)
-   notifyUser(T("Ouverture de GitHub impossible","Could not open GitHub"));
-  return;
  }
  if(id==MINI&&!preferences&&!joining&&compact){
   minimal=!minimal;sizeWindow();controls();redraw();return;
@@ -405,7 +414,7 @@ static void action(int id){
   if(id==47)tints[tintChoice]=defaults[tintChoice];else memcpy(tints,defaults,sizeof tints);
   refreshHex();saveColors();redraw();return;
  }
- if(id==18){demoStep=0;KillTimer(win,8);colorsOpen=0;privacy=0;preferences=!preferences;advanced=preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
+ if(id==18){notesOpen=0;demoStep=0;KillTimer(win,8);colorsOpen=0;privacy=0;preferences=!preferences;advanced=preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
  if(id==15&&joining){SetFocus(box);SendMessageA(box,177,0,-1);SendMessageA(box,0x302,0,0);badCode=0;redraw();return;}
  if(id==3){
   if(mode||preferences||joining)return;
@@ -530,7 +539,7 @@ static I proc(H w,D msg,U wp,I lp){
   if(msg==533||msg==31||(msg==6&&!(wp&65535))){chooseTheme(-1);return 0;}
  }
  if(w==win&&msg==513&&updateHit(logical((short)lp),logical((short)(lp>>16)))){
-  preferences=advanced=1;privacy=browsing=colorsOpen=0;
+  preferences=advanced=1;notesOpen=privacy=browsing=colorsOpen=0;
   sizeWindow();controls();redraw();
   SetFocus(buttons[digest[0]&&!mode&&!hunting&&fileState!=2?29:26]);return 0;
  }

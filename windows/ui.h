@@ -1,5 +1,6 @@
 static H hexBox;
-enum { MINI=53,COPY_IMAGE,DEMO,HOME,STATS,SETTINGS,LAST_BUTTON=SETTINGS };
+enum { MINI=53,COPY_IMAGE,DEMO,HOME,STATS,SETTINGS,NOTES,FIRST_VERSION,LAST_BUTTON=FIRST_VERSION+3 };
+static int notesOpen,releaseIndex;
 static int minimal,zoom=100,resizing,demoStep,tip;
 static H editFont,sourceFont,sourceBox;
 static char *toast;
