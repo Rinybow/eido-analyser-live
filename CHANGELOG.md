@@ -2,6 +2,9 @@
 
 ## 0.16.1
 
+- Keep an unfinished join code while navigating. Cancel clears it.
+- Open Statistics in compact mode before the first hunt and check the log path there.
+- Home and Statistics stay accessible while previewing themes. Updated French and English hints.
 - Access Privacy, language and live theme previews from the bottom of the sidebar.
 - Statistics opens before the first run and fills in automatically. Centered the Cetus cycle marker.
 - Refined sidebar spacing, typography and button states. Reduced resize flicker and fixed white button edges at fractional scales.

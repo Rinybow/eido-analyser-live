@@ -7,7 +7,7 @@ static void roundBox(H dc,int x,int y,int w,int h,D fill,D edge){
 
 #include "color_panel.h"
 static int privacy,priorPreferences,priorNotes,priorBrowsing,priorColors;
-static int preferences,badCode;
+static int badCode;
 static H fieldBrush;
 static char opacity[24];
 static char *caption(int id){
@@ -21,7 +21,7 @@ static char *caption(int id){
  case 22:return T("Nouveau code","New code");
  case 30:return T("Confidentialité et sécurité","Privacy && Security");
  case 31:return !privacy?"GitHub":T("Code source GitHub","GitHub source");
- case 32:return T("Retour","Back");
+ case 32:return privacy?T("Retour","Back"):T("Voir le chemin","View log path");
  case 33:return T("Réduire","Minimize");
  case 34:return T("Fermer","Close");
  case 23:return autoNight?T("Activé","On"):T("Désactivé","Off");
@@ -47,7 +47,7 @@ static char *caption(int id){
  case 14:return copiedId==-1?T("Échec copie","Copy failed"):copiedId==14?T("Copié !","Copied!"):T("Copier le code","Copy code");
  case 15:return T("Coller","Paste code");
  case 16:return T("Reconnecter","Reconnect");
- case 17:return compact?T("Statistiques","Statistics"):T("Réduire","Collapse");
+ case 17:return compact?T("Statistiques","Statistics"):!hist.count?T("Accueil","Home"):T("Réduire","Collapse");
  case 42:return T("Historique","History");
  case 43:return T("Plus ancien","Older");
  case 44:return T("Plus récent","Newer");
@@ -87,7 +87,9 @@ static int mainSettings(void){return preferences&&!privacy&&!browsing&&!notesOpe
 static int windowWidth(void){return rail()+(mainSettings()?1150:preferences||compact?738:912);}
 static int designHeight(void){return preferences?620:smallHome()?306:compact?428:706;}
 enum { FOOTER_START=237, FOOTER_STEP=36, THEME_STEP=31 };
-static int themeTop(void){return designHeight()-THEME_COUNT*THEME_STEP-14;}
+// Keep both navigation rows reachable, even on the short home page.
+static int themeRowHeight(void){return designHeight()<520?22:THEME_STEP;}
+static int themeTop(void){return designHeight()-THEME_COUNT*themeRowHeight()-14;}
 static void sidebarItem(int id,int row){
  SetWindowTextA(buttons[id],id==31?"GitHub":caption(id));
  layout(buttons[id],10,designHeight()-FOOTER_START+row*FOOTER_STEP,156,34);
@@ -101,11 +103,13 @@ static void controls(void){
  int width=windowWidth();
  for(int i=33;i<=34;i++)layout(buttons[i],width-44*(35-i),0,44,35);
  for(int i=35;i<=LAST_BUTTON;i++)if(buttons[i])ShowWindow(buttons[i],0);
- if(rail()&&!themeOpen){
+ if(rail()){
   for(int id=HOME;id<=STATS;id++){
    SetWindowTextA(buttons[id],caption(id));
    layout(buttons[id],10,54+40*(id-HOME),156,36);
   }
+ }
+ if(rail()&&!themeOpen){
   sidebarItem(NOTES,0);
   sidebarItem(preferences||(!compact&&summary&&hist.count&&!joining)?SETTINGS:18,1);
   sidebarItem(30,2);
@@ -164,7 +168,11 @@ static void controls(void){
  }
  SetWindowTextA(buttons[31],caption(31));
  if(!rail())layout(buttons[31],width-192,2,94,31);
- if(!compact&&!hist.count&&!joining)return;
+ if(!compact&&!hist.count&&!joining){
+  if(mode!=2)place(32,666,246,184);
+  place(17,32,356,148);
+  return;
+ }
  if(!compact&&summary&&hist.count&&!joining){
   place(COPY_IMAGE,442,56,155);place(49,603,56,150);place(27,758,56,114);return;
  }
@@ -177,7 +185,7 @@ static void controls(void){
   if(!mode){place(2,l+16,155,310);place(3,l+338,155,312);}
   else if(mode==1){place(0,l+22,140,455);place(14,l+494,136,156);place(22,l+16,213,196);place(4,l+454,213,196);}
   else place(4,l+454,213,196);
-  if(hist.count||!compact){
+  if(smallHome()||hist.count||!compact){
    if(smallHome())place(17,l+224,213,218);
    else if(compact&&!themeOpen){
     ShowWindow(buttons[STATS],0);SetWindowTextA(buttons[17],caption(17));layout(buttons[17],10,94,156,36);
@@ -362,13 +370,13 @@ static void sessionPanel(H dc,int l){
   if(!mode){
 
    if(smallHome())return;
-   panelText(dc,l+16,211,T("Créer une session partage les temps et résultats sur 50 min (16 runs max.) via le relais.","Creating a session shares up to 16 runs of timings and results over 50 minutes via the relay."));
-   panelText(dc,l+16,235,T("Toute personne avec le code peut les voir. Aucun pseudo ni ligne du journal.","Anyone with the code can view them. No names or raw log lines."));
+   panelText(dc,l+16,211,T("Partage des temps et résultats via le relais pendant 50 min (16 runs max.).","Creating a session shares up to 16 runs of timings and results over 50 minutes via the relay."));
+   panelText(dc,l+16,235,T("Accès avec le code. Aucun pseudo ni contenu brut du journal transmis.","Anyone with the code can view them. No names or raw log lines."));
   }else{
    char measurement[100];
    if(peerUI&&state==1)sprintf(measurement,T("Aller-retour vers l'hôte via le relais  ·  %d ms","Round trip to host via relay  ·  %d ms"),peerUI);
    else sprintf(measurement,"%s",T("Aller-retour vers l'hôte  ·  en attente","Host round trip  ·  awaiting sample"));
-   label(dc,l+16,210,font,OK,measurement);
+   if(!smallHome())label(dc,l+16,210,font,OK,measurement);
    panelText(dc,l+16,152,T("Timings de l'hôte · Reconnexion automatique","Host timings · Automatic reconnect"));
    panelText(dc,l+16,179,T("Quitter la session réactive le mode solo.","Leave the session to resume automatic solo."));
   }

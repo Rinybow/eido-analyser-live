@@ -1,6 +1,6 @@
 static H hexBox;
 enum { MINI=53,COPY_IMAGE,DEMO,HOME,STATS,SETTINGS,NOTES,FIRST_VERSION,LAST_BUTTON=FIRST_VERSION+3 };
-static int notesOpen,releaseIndex;
+static int preferences,notesOpen,releaseIndex;
 static int minimal,zoom=100,resizing,demoStep,tip;
 static H editFont,sourceFont,sourceBox;
 static char *toast;
@@ -42,12 +42,16 @@ static char*helpFor(int id){
  switch(id){
  case 2:return T("Génère un code à partager avec ton escouade","Generate a code for your squad");
  case 3:return T("Utilise le code reçu de ton hôte","Use the code from your host");
+ case 6:return T("Passer en anglais","Switch to French");
+ case 30:return T("Vérifier le chemin du fichier et les données partagées","Check the log path and shared data");
  case 7:return T("Survole un thème puis clique pour le garder","Hover to preview, click to save");
  case 8:return T("Place le texte puis valide sa position","Move the preview, then save its position");
  case 13:return T("Empêche tout déplacement en jeu","Prevent accidental movement in game");
  case 14:return T("Copie uniquement le code de session","Copy only the session code");
- case 17:return T("Consulte les temps de chaque Eidolon","View individual Eidolon timings");
- case 18:return T("Langue, apparence et mises à jour","Language, appearance and updates");
+ case STATS:
+ case 17:return id==17&&!compact?T("Retour à l’accueil","Return home"):T("Consulte les temps de chaque Eidolon","View individual Eidolon timings");
+ case SETTINGS:
+ case 18:return id==18&&preferences?T("Fermer cette page","Close this page"):T("Overlay, sauvegardes et mises à jour","Overlay, backups and updates");
  case 22:return T("Remplace le code de toute l'escouade","Replace the code for the entire squad");
  case 23:return T("Ouvre le bilan quand la nuit se termine","Open the recap when night ends");
  case 26:return T("Vérifie la version disponible sur GitHub","Check the latest version on GitHub");

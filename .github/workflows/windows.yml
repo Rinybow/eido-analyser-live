@@ -76,6 +76,8 @@ jobs:
             [DllImport("user32.dll")] public static extern bool IsClipboardFormatAvailable(uint fmt);
             [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w);
             [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr w,uint msg,IntPtr wp,System.Text.StringBuilder text);
+            [DllImport("user32.dll",CharSet=CharSet.Unicode,EntryPoint="SendMessageW",ExactSpelling=true)]
+            public static extern IntPtr WriteText(IntPtr w,uint msg,IntPtr wp,string value);
             public static string Text(IntPtr w,int id){
               var s=new System.Text.StringBuilder(1024);
               SendMessage(GetDlgItem(w,id),13,(IntPtr)s.Capacity,s);
@@ -231,14 +233,40 @@ jobs:
               if ([UI]::Text($w,6) -ne 'Français') { throw 'Home language switch' }
               ClickControl $w 6
               ClickControl $w 7
-              ClickPoint $w 80 88 914
+              ClickPoint $w 80 183 914
               if ([UI]::Text($w,7) -ne 'Cetus') { throw 'Home theme switch' }
               Write-Host 'Sidebar shortcuts verified'
               ClickControl $w 57
               if ([UI]::IsWindowVisible([UI]::GetDlgItem($w,53)) -or [UI]::IsWindowVisible([UI]::GetDlgItem($w,2))) { throw 'Empty statistics not opened' }
               ClickControl $w 56
               if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,53))) { throw 'Empty statistics return home' }
-              Write-Host 'Empty statistics navigation verified'
+              ClickControl $w 53
+              if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,17))) { throw 'Compact statistics missing' }
+              ClickControl $w 17
+              if ([UI]::Text($w,32) -ne 'View log path') { throw 'Missing path shortcut' }
+              ClickControl $w 32
+              if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,51))) { throw 'Log path not displayed' }
+              ClickControl $w 32
+              ClickControl $w 17
+              ClickControl $w 53
+              ClickControl $w 3
+              [UI]::WriteText([UI]::GetDlgItem($w,50),12,0,'abc123') | Out-Null
+              ClickControl $w 57
+              ClickControl $w 56
+              ClickControl $w 3
+              if ([UI]::Text($w,50) -ne 'abc123') { throw 'Draft lost' }
+              ClickControl $w 4
+              ClickControl $w 3
+              if ([UI]::Text($w,50)) { throw 'Draft retained after Cancel' }
+              ClickControl $w 4
+              ClickControl $w 7
+              ClickPoint $w 80 112 914
+              if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,32))) { throw 'Theme navigation failed' }
+              ClickControl $w 6
+              if ([UI]::Text($w,32) -ne 'Voir le chemin') { throw 'French path shortcut' }
+              ClickControl $w 6
+              ClickControl $w 56
+              Write-Host 'Draft, cancel, compact statistics, localized path and theme navigation verified'
               [UI]::SendMessage($w,513,1,(15*65536+280)) | Out-Null
               if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,29))) { throw 'Orange notice click failed' }
               Start-Sleep -Milliseconds 500

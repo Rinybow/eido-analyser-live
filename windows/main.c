@@ -180,15 +180,17 @@ static void paint(H w,H dc){
   rect(dc,0,36,rail(),designHeight()-36,base);
   rect(dc,rail()-1,36,1,designHeight()-36,line);
   if(themeOpen){
-   int top=themeTop();
+   int top=themeTop(),step=themeRowHeight();
    label(dc,18,top-28,navStrong,WHITE,T("Thème","Theme"));
    for(int i=0;i<THEME_COUNT;i++){
-    int y=top+i*THEME_STEP;
-    if(themeHover==i||theme==i)roundBox(dc,10,y,156,30,PANEL,i==theme?OK:PANEL);
-    roundBox(dc,20,y+7,16,16,colors[i][1],colors[i][3]);
-    roundBox(dc,26,y+12,9,9,colors[i][4],colors[i][4]);
-    label(dc,45,y+5,navText,i==theme?OK:WHITE,themeName(i));
-    if(theme==i)glyph(dc,0xe73e,150,y+15,OK);
+    int y=top+i*step,center=y+step/2;
+    if(themeHover==i||theme==i)roundBox(dc,10,y,156,step-1,PANEL,i==theme?OK:PANEL);
+    roundBox(dc,20,center-7,14,14,colors[i][1],colors[i][3]);
+    roundBox(dc,26,center-2,9,9,colors[i][4],colors[i][4]);
+    int nameBounds[]={45,y,138,y+step};
+    SelectObject(dc,i==theme?navStrong:navText);SetTextColor(dc,i==theme?OK:WHITE);
+    DrawTextA(dc,themeName(i),-1,nameBounds,4|32|0x800);
+    if(theme==i)glyph(dc,0xe73e,150,center,OK);
    }
   }else{
    int heading=designHeight()-FOOTER_START-26;
@@ -207,9 +209,9 @@ static void paint(H w,H dc){
   label(dc,32,73,font,DIM,T("Session en cours","Current session"));
   roundBox(dc,32,119,848,209,SURFACE,EDGE);
   glyph(dc,0xe9d2,66,163,OK);
-  label(dc,90,148,medium,WHITE,T("Aucune run pour le moment","No runs yet"));
+  label(dc,90,148,medium,WHITE,T("Aucune chasse enregistrée","No hunts recorded"));
   label(dc,56,201,font,DIM,T("Les temps apparaîtront ici dès la première chasse détectée.","Timings will appear here as soon as the first hunt is detected."));
-  label(dc,56,257,font,mode==2?OK:!fileState?GOLD:OK,mode==2?T("En attente de l'hôte","Waiting for host"):!fileState?T("EE.log introuvable","EE.log not found"):T("En attente de la première run","Waiting for the first run"));
+  label(dc,56,257,font,mode==2?OK:!fileState?GOLD:OK,mode==2?T("En attente de l'hôte","Waiting for host"):!fileState?T("EE.log introuvable · Lance Warframe et vérifie le chemin.","EE.log not found · Start Warframe and check the file path."):T("EE.log · Lecture en cours","EE.log · Reading"));
   return;
  }
  sessionPanel(dc,l);
@@ -395,12 +397,14 @@ static void chooseTheme(int index){
  controls();redraw();
 }
 static void action(int id){
+ if(id==32&&!privacy&&!compact&&!preferences&&!hist.count)id=30;
  if(id>=FIRST_VERSION&&id<=LAST_BUTTON&&notesOpen){
   releaseIndex=id-FIRST_VERSION;controls();redraw();return;
  }
  if(id>=HOME&&id<=NOTES){
   if(themeOpen)chooseTheme(-1);
-  if((id==HOME||id==STATS)&&joining){joining=badCode=0;SetWindowTextA(box,"");}
+  // The edit control owns the draft until Cancel or a session change.
+  if((id==HOME||id==STATS)&&joining)joining=badCode=0;
   browsing=privacy=colorsOpen=demoStep=0;KillTimer(win,8);
   notesOpen=id==NOTES;releaseIndex=0;preferences=notesOpen||id==SETTINGS;advanced=id==SETTINGS;
   if(!preferences){summary=0;compact=id==HOME;minimal=0;}
@@ -424,7 +428,7 @@ static void action(int id){
    notifyUser(T("Ouverture de GitHub impossible","Could not open GitHub"));
   return;
  }
- if(browsing){
+ if(browsing&&id!=6&&id!=30){
   if(id==18){browsing=0;sizeWindow();}
   else if(id==43&&!loading&&selected+1<saved.count)selected++;
   else if(id==44&&!loading&&selected>0)selected--;
@@ -576,7 +580,14 @@ static I proc(H w,D msg,U wp,I lp){
  }
  if(w==win&&themeOpen){
   int x=logical((short)lp),y=logical((short)(lp>>16))-themeTop();
-  int row=x>=10&&x<166&&y>=0&&y<THEME_STEP*THEME_COUNT?y/THEME_STEP:-1;
+  int step=themeRowHeight();
+  int row=x>=10&&x<166&&y>=0&&y<step*THEME_COUNT?y/step:-1;
+  // Mouse capture routes clicks on the two visible navigation buttons here.
+  if(msg==513&&x>=10&&x<166){
+   int top=y+themeTop();
+   if(top>=54&&top<90){action(HOME);return 0;}
+   if(top>=94&&top<130){action(STATS);return 0;}
+  }
   if(msg==512&&themeHover!=row){themeHover=row;InvalidateRect(win,NULL,0);for(int i=1;i<=LAST_BUTTON;i++)if(buttons[i])InvalidateRect(buttons[i],NULL,0);return 0;}
   if(msg==513){chooseTheme(row);return 0;}
   if(msg==533||msg==31||(msg==6&&!(wp&65535))){chooseTheme(-1);return 0;}
@@ -726,7 +737,7 @@ static __attribute__((noinline)) void runApp(void){
    continue;
   }
   if((D)message[1]==256&&message[2]==27&&placing){action(8);continue;}
-  if((D)message[1]==256&&message[2]==27&&(joining||preferences)){action(preferences?18:4);continue;}
+  if((D)message[1]==256&&message[2]==27&&(joining||preferences)){action(privacy?32:preferences?18:4);continue;}
   if((D)message[1]==256&&message[2]==13&&GetFocus()==box&&joining){action(21);continue;}
   if(!IsDialogMessageA(win,message)){TranslateMessage(message);DispatchMessageA(message);}
  }
