@@ -74,4 +74,4 @@ static void mapUi(H dc){
  SetViewportExtEx(dc,zoom,zoom,NULL);
 }
 static int preferredZoom=100;
-static H navText,navStrong,buttonText;
+static H navText,navStrong,buttonText,homeTitle,homeTime,homeBody,homeButton;

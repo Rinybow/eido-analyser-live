@@ -60,6 +60,9 @@ try {
   if ([UI]::Width($window) -ge $width) { throw "Resize failed $width x $height to $([UI]::Width($window))" }
   foreach ($pass in 1,2) {
     $bounds=[UI]::Bounds($window)
+    $create=[UI]::GetDlgItem($window,2)
+    $join=[UI]::GetDlgItem($window,3)
+    if (([UI]::Width($create)+[UI]::Width($join)) -lt 0.70*[UI]::Width($window) -or [UI]::Height($create) -lt 0.08*[UI]::Height($window)) { throw 'Home actions too small' }
     $homeBounds=[UI]::Bounds([UI]::GetDlgItem($window,56))
     foreach ($id in 17,59,58,46,46,30,32,56,3,4) {
       $button=[UI]::GetDlgItem($window,$id)

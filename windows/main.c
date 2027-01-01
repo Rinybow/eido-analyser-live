@@ -115,7 +115,7 @@ static void drawButton(DrawItem*b){
  D fill=primary?mix(OK,down?BASE:WHITE,down?2:amount[i]/2):disabled?mix(SURFACE,PANEL,5):mix(PANEL,EDGE,down?9:amount[i]);
  rect(b->dc,0,0,w,h,(i==18||i==9||i==10||i==11)?BASE:SURFACE);
  roundBox(b->dc,0,0,w,h,fill,focused||active?OK:primary?fill:mix(fill,EDGE,5));
- SelectObject(b->dc,buttonText);
+ SelectObject(b->dc,wideHome()&&h>=55?homeButton:buttonText);
  SetTextColor(b->dc,primary?BASE:active?OK:disabled?0x8c7967:WHITE);
  int r[]={0,0,w,h};
  if(i==14&&copiedId==14){
@@ -687,6 +687,8 @@ static __attribute__((noinline)) void runApp(void){
  struct {D style;I(*proc)(H,D,U,I);int a,b;H inst,icon,cursor,brush;char*menu,*name;}wc={0,proc,0,0,inst,appIcon,LoadCursorA(NULL,(H)32512),NULL,NULL,"EidoLive"};
  if(!RegisterClassA(&wc))ExitProcess(1);
  iconFont=makefont(15,400,"Segoe MDL2 Assets");
+ homeTitle=makefont(34,600,"Segoe UI Semibold");homeTime=makefont(24,600,"Consolas");
+ homeBody=makefont(18,400,"Segoe UI");homeButton=makefont(19,600,"Segoe UI Semibold");
  navText=makefont(14,400,"Segoe UI");navStrong=makefont(14,600,"Segoe UI Semibold");buttonText=makefont(15,600,"Segoe UI Semibold");
  medium=makefont(21,600,"Segoe UI Semibold");tiny=makefont(14,400,"Segoe UI");font=makefont(15,400,"Segoe UI");big=makefont(27,600,"Segoe UI Semibold");mono=makefont(18,600,"Consolas");
  win=CreateWindowExA(0x02000000,wc.name,"Eido Analyser",0x820a0000,36,15,FRAME_WIDTH,FRAME_HEIGHT,NULL,NULL,inst,NULL);

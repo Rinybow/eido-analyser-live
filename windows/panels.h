@@ -74,7 +74,9 @@ static char *caption(int id){
  default:return "";
  }
 }
-static int left(void){return preferences||compact?28:112;}
+static int smallHome(void);
+static int wideHome(void){return compact&&!preferences&&!smallHome();}
+static int left(void){return wideHome()?48:preferences||compact?28:112;}
 static int smallHome(void){return minimal&&!preferences&&compact;}
 static int rail(void){return smallHome()?0:176;}
 static int mainSettings(void){return preferences&&!privacy&&!browsing&&!notesOpen;}
@@ -84,17 +86,17 @@ static int windowWidth(void){return smallHome()?738:FRAME_WIDTH;}
 static int designHeight(void){return smallHome()?306:FRAME_HEIGHT;}
 // Shared origin for paint, native controls and pointer hit testing.
 static int pageX(void){
- int width=mainSettings()?1150:preferences||compact?738:912;
+ int width=mainSettings()||wideHome()?1150:preferences||compact?738:912;
  return rail()+(windowWidth()-rail()-width)/2;
 }
 static int pageY(void){
- int height=preferences?620:compact&&!smallHome()?428:designHeight();
+ int height=preferences?620:designHeight();
  return TITLE_HEIGHT+(designHeight()-height)/2;
 }
 static void place(int id,int x,int y,int width){
  H b=id?buttons[id]:box;
  if(id)SetWindowTextA(b,caption(id));
- layout(b,pageX()+x,pageY()+y,width,id?40:32);
+ layout(b,pageX()+x,pageY()+y,width,!id?32:wideHome()&&id!=MINI?60:40);
  InvalidateRect(b,NULL,0);
 }
 enum { FOOTER_START=237, FOOTER_STEP=36, THEME_STEP=31 };
@@ -184,6 +186,22 @@ static void controls(void){
  }
  if(!compact&&summary&&hist.count&&!joining){
   place(COPY_IMAGE,442,56,155);place(49,603,56,150);place(27,758,56,114);return;
+ }
+ if(wideHome()){
+  if(!joining)place(MINI,l+900,48,154);
+  if(joining||mode==1){
+   place(0,l+50,232,700);
+   place(joining?15:14,l+786,218,232);
+   place(joining?4:22,l+36,348,306);
+   place(joining?21:4,l+712,348,306);
+  }else if(!mode){
+   place(2,l+36,241,480);place(3,l+538,241,480);
+  }else place(4,l+712,348,306);
+  if(!joining&&hist.count&&!themeOpen){
+   ShowWindow(buttons[STATS],0);SetWindowTextA(buttons[17],caption(17));layout(buttons[17],10,94,156,36);
+  }
+  EnableWindow(buttons[2],canRead&&netok);EnableWindow(buttons[3],netok);
+  return;
  }
  if(compact&&!joining)place(MINI,l+540,6,126);
  if(!rail())place(18,l+540,49,126);
@@ -322,23 +340,26 @@ static void paintPreferences(H dc){
  }
 }
 static void sessionPanel(H dc,int l){
- label(dc,l,16,big,WHITE,compact?T("Accueil","Home"):T("Statistiques","Statistics"));label(dc,l+16,54,font,mode&&state!=1?GOLD:DIM,info);
+ int wide=wideHome(),dy=wide?26:0,cycle=l+(wide?444:278),bar=wide?392:239;
+ int inset=l+(wide?36:16);
+ H body=wide?homeBody:tiny;
+ label(dc,l,16+dy,wide?homeTitle:big,WHITE,compact?T("Accueil","Home"):T("Statistiques","Statistics"));label(dc,l+16,54+dy+(wide?10:0),wide?homeBody:font,mode&&state!=1?GOLD:DIM,info);
  D health=mode==2?(syncUI==1?0xace765:GOLD):fileState==1&&local?0xace765:fileState==2?GOLD:0x5279ff;
- roundBox(dc,l,61,9,9,health,health);
+ roundBox(dc,l,61+dy+(wide?10:0),9,9,health,health);
  if(mode==2&&state!=1&&!hunting){
   int dot=(int)(GetTickCount64()/300%3);
-  for(int k=0;k<3;k++)roundBox(dc,l+229+k*9,61,6,6,k==dot?OK:EDGE,EDGE);
+  for(int k=0;k<3;k++)roundBox(dc,l+(wide?380:229)+k*9,61+dy+(wide?10:0),6,6,k==dot?OK:EDGE,EDGE);
  }
  D c=phase.day?GOLD:OK;
- label(dc,l+278,20,tiny,c,phase.day?T("NUIT DANS","NIGHT IN"):T("JOUR DANS","DAWN IN"));
- label(dc,l+415,17,mono,WHITE,countdown);
- int filled=233*phase.progress/1000;
- roundBox(dc,l+278,46,239,7,PANEL,EDGE);
- roundBox(dc,l+278,46,filled+6,7,c,c);
+ label(dc,cycle,20+dy,body,c,phase.day?T("NUIT DANS","NIGHT IN"):T("JOUR DANS","DAWN IN"));
+ label(dc,cycle+bar-(wide?128:102),17+dy,wide?homeTime:mono,WHITE,countdown);
+ int filled=(bar-6)*phase.progress/1000;
+ roundBox(dc,cycle,46+dy,bar,7,PANEL,EDGE);
+ roundBox(dc,cycle,46+dy,filled+6,7,c,c);
  // Use a shared pixel center for the badge and its mark, independent of font bearings.
  int saved=SaveDC(dc);
  if(saved){
-  int cx=px(l+281+filled),cy=(px(46)+px(53))/2;
+  int cx=px(cycle+3+filled),cy=(px(46+dy)+px(53+dy))/2;
   SetMapMode(dc,1);
   int radius=px(11);
   roundBox(dc,cx-radius,cy-radius,2*radius+1,2*radius+1,BASE,EDGE);
@@ -364,42 +385,42 @@ static void sessionPanel(H dc,int l){
  }
  char cycleLabel[80];
  sprintf(cycleLabel,"Cetus  /  %s  ·  %s",phase.day?T("Jour","Day"):T("Nuit","Night"),phase.observed?"EE.log":T("Estimation","Estimate"));
- panelText(dc,l+278,61,cycleLabel);
- roundBox(dc,l,92,666,smallHome()?170:184,SURFACE,mix(EDGE,OK,transition));
- roundBox(dc,l+16,92,64+transition*6,3,OK,OK);
- if(joining||mode==1)roundBox(dc,l+12,joining?143:136,470,40,0x1d1410,copiedId==14?OK:EDGE);
+ label(dc,cycle,61+dy,body,DIM,cycleLabel);
+ roundBox(dc,l,wide?142:92,wide?1054:666,wide?302:smallHome()?170:184,SURFACE,mix(EDGE,OK,transition));
+ roundBox(dc,inset,wide?142:92,64+transition*6,3,OK,OK);
+ if(joining||mode==1)roundBox(dc,wide?inset:l+12,wide?218:joining?143:136,wide?730:470,wide?60:40,0x1d1410,copiedId==14?OK:EDGE);
  if(joining){
-  label(dc,l+16,107,medium,WHITE,T("Code de l'hôte","Host code"));
-  panelText(dc,l+16,189,badCode?T("Code invalide. Vérifie les 32 caractères.","Invalid code. Check all 32 characters."):
+  label(dc,inset,wide?166:107,wide?big:medium,WHITE,T("Code de l'hôte","Host code"));
+  label(dc,inset,wide?293:189,body,badCode?GOLD:DIM,badCode?T("Code invalide. Vérifie les 32 caractères.","Invalid code. Check all 32 characters."):
     T("Colle le code, puis confirme ou appuie sur Entrée.","Paste your host's code, then confirm or press Enter."));
  }else if(mode==1){
-  label(dc,l+16,104,font,WHITE,T("Code de session","Session code"));
-  panelText(dc,l+16,181,retireUI==1?T("Révocation en cours...","Revoking previous code..."):retireUI<0?T("Ancien code hors ligne sous 13 s après le dernier envoi.","Old code expires within 13 s of last upload."):copiedId==14?T("Code copié dans le presse-papiers.","Code copied to clipboard."):state==1?T("Même code pour toute l'escouade, entre les runs aussi.","Same code for the whole squad, across runs."):T("En attente du relais...","Waiting for relay..."));
+  label(dc,inset,wide?166:104,wide?big:font,WHITE,T("Code de session","Session code"));
+  label(dc,inset,wide?293:181,body,DIM,retireUI==1?T("Révocation en cours...","Revoking previous code..."):retireUI<0?T("Ancien code hors ligne sous 13 s après le dernier envoi.","Old code expires within 13 s of last upload."):copiedId==14?T("Code copié dans le presse-papiers.","Code copied to clipboard."):state==1?T("Même code pour toute l'escouade, entre les runs aussi.","Same code for the whole squad, across runs."):T("En attente du relais...","Waiting for relay..."));
  }else{
-  label(dc,l+16,108,medium,WHITE,mode==2?T("Session partagée","Shared session"):retireUI==1?T("Solo · Révocation...","Solo · Revoking code..."):retireUI<0?T("Solo · Expiration sous 13 s après le dernier envoi","Solo · Expires within 13 s of last upload"):T("Solo automatique","Automatic solo"));
+  label(dc,inset,wide?166:108,wide?big:medium,WHITE,mode==2?T("Session partagée","Shared session"):retireUI==1?T("Solo · Révocation...","Solo · Revoking code..."):retireUI<0?T("Solo · Expiration sous 13 s après le dernier envoi","Solo · Expires within 13 s of last upload"):T("Solo automatique","Automatic solo"));
   if(!mode){
 
    if(smallHome())return;
-   panelText(dc,l+16,211,T("Partage des temps et résultats via le relais pendant 50 min (16 runs max.).","Creating a session shares up to 16 runs of timings and results over 50 minutes via the relay."));
-   panelText(dc,l+16,235,T("Accès avec le code. Aucun pseudo ni contenu brut du journal transmis.","Anyone with the code can view them. No names or raw log lines."));
+   label(dc,inset,wide?340:211,body,DIM,T("Partage des temps et résultats via le relais pendant 50 min (16 runs max.).","Creating a session shares up to 16 runs of timings and results over 50 minutes via the relay."));
+   label(dc,inset,wide?375:235,body,DIM,T("Accès avec le code. Aucun pseudo ni contenu brut du journal transmis.","Anyone with the code can view them. No names or raw log lines."));
   }else{
    char measurement[100];
    if(peerUI&&state==1)sprintf(measurement,T("Aller-retour vers l'hôte via le relais  ·  %d ms","Round trip to host via relay  ·  %d ms"),peerUI);
    else sprintf(measurement,"%s",T("Aller-retour vers l'hôte  ·  en attente","Host round trip  ·  awaiting sample"));
-   if(!smallHome())label(dc,l+16,210,font,OK,measurement);
-   panelText(dc,l+16,152,T("Timings de l'hôte · Reconnexion automatique","Host timings · Automatic reconnect"));
-   panelText(dc,l+16,179,T("Quitter la session réactive le mode solo.","Leave the session to resume automatic solo."));
+   if(!smallHome())label(dc,inset,wide?311:210,wide?homeBody:font,OK,measurement);
+   label(dc,inset,wide?228:152,body,DIM,T("Timings de l'hôte · Reconnexion automatique","Host timings · Automatic reconnect"));
+   label(dc,inset,wide?264:179,body,DIM,T("Quitter la session réactive le mode solo.","Leave the session to resume automatic solo."));
   }
  }
  if(smallHome())return;
- if(compact){rect(dc,l,290,666,1,EDGE);glyph(dc,0xe72e,l+12,320,OK);}
+ if(compact){rect(dc,l,480,1054,1,EDGE);glyph(dc,0xe72e,l+12,524,OK);}
  if(phase.day&&notice&&compact&&!joining){
-  label(dc,l+34,298,font,notice==1?OK:GOLD,notice==1?T("Connexion rétablie","Connection restored"):T("Connexion perdue · Nouvelle tentative...","Disconnected · Retrying..."));
+  label(dc,l+40,502,buttonText,notice==1?OK:GOLD,notice==1?T("Connexion rétablie","Connection restored"):T("Connexion perdue · Nouvelle tentative...","Disconnected · Retrying..."));
  }else if(compact){
-  if(mode)label(dc,l+34,298,font,syncUI==1?OK:syncUI==3?0x5279ff:GOLD,
+  if(mode)label(dc,l+40,502,buttonText,syncUI==1?OK:syncUI==3?0x5279ff:GOLD,
     syncUI==1?T("Relais synchronisé","Relay synced"):syncUI==3?T("Hôte hors ligne","Host offline"):T("Synchronisation...","Syncing..."));
-  else label(dc,l+34,298,font,WHITE,T("Lecture seule   /   EE.log","Read-only   /   EE.log"));
-  panelText(dc,l+34,325,mode==2?T("Client : aucun fichier de jeu ouvert.","Client mode opens no game files."):
+  else label(dc,l+40,502,buttonText,WHITE,T("Lecture seule   /   EE.log","Read-only   /   EE.log"));
+  label(dc,l+40,534,homeBody,DIM,mode==2?T("Client : aucun fichier de jeu ouvert.","Client mode opens no game files."):
    T("Seul EE.log est lu pour les temps. Aucune modification du jeu.","Only EE.log is read for timings. No game files are modified."));
 
  }

@@ -2,6 +2,7 @@
 
 ## 0.16.1
 
+- Larger Home view with wider session controls and a more prominent Cetus countdown.
 - Keep an unfinished join code while navigating. Cancel clears it.
 - Open Statistics in compact mode before the first hunt and check the log path there.
 - Home and Statistics stay accessible while previewing themes. Updated French and English hints.
