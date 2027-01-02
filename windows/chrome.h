@@ -46,7 +46,9 @@ static I hoverProc(H w,D msg,U wp,I lp){
 static void animate(void){
  int moving=0;
  if(transition){
-  transition--;moving=1;InvalidateRect(win,NULL,0);
+  transition--;moving=1;
+  for(int nav=HOME;nav<=NOTES;nav++)InvalidateRect(buttons[nav],NULL,0);
+  InvalidateRect(buttons[30],NULL,0);
  }
  for(int i=1;i<=LAST_BUTTON;i++){
   int goal=i==hot?6:0;

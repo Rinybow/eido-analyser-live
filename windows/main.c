@@ -45,7 +45,7 @@ static int peerUI,retireUI,copiedId,compact=1,joining,canRead,showClock=1;
 #include "chrome.h"
 #include "panels.h"
 typedef struct {D type,id,item,action,flags;H child,dc;int r[4];U data;} DrawItem;
-static D sidebarColor(void){return mix(BASE,SURFACE,4);}
+static D sidebarColor(void){return mix(BASE,SURFACE,3);}
 static void drawButton(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
  // Each owner-drawn button receives its own DC. TextOut defaults to an opaque background.
@@ -62,12 +62,15 @@ static void drawButton(DrawItem*b){
  if(i>=HOME||(rail()&&(i==31||i==6||i==7||i==30||(!preferences&&(i==18||(i==17&&compact)))))){
   int nav=i==18?SETTINGS:i==17?STATS:i;
   int selected=nav==(privacy?30:notesOpen?NOTES:preferences?SETTINGS:compact?HOME:STATS);
-  D base=sidebarColor(),ink=disabled?DIM:selected||amount[i]?WHITE:mix(DIM,WHITE,6);
-  D fill=down?mix(base,WHITE,2):selected?mix(base,WHITE,1):mix(base,PANEL,amount[i]);
+  D base=sidebarColor(),ink=disabled?DIM:selected?WHITE:mix(DIM,WHITE,4+amount[i]);
+  D fill=down?mix(base,WHITE,2):selected?mix(base,OK,2):mix(base,PANEL,amount[i]);
   rect(b->dc,0,0,w,h,base);
   if(selected||amount[i]||focused||down)roundBox(b->dc,0,0,w,h,fill,focused?OK:fill);
-  if(selected)roundBox(b->dc,1,9,3,18,OK,OK);
-  glyph(b->dc,nav==HOME?0xe80f:nav==STATS?0xe9d2:nav==NOTES?0xe8a5:nav==31?0xe8a7:nav==30?0xe72e:nav==6?0xe774:nav==7?0xe790:0xe713,19,h/2,ink);
+  if(selected){
+   int span=20-transition;
+   roundBox(b->dc,2,(h-span)/2,3,span,OK,OK);
+  }
+  glyph(b->dc,nav==HOME?0xe80f:nav==STATS?0xe9d2:nav==NOTES?0xe8a5:nav==31?0xe8a7:nav==30?0xe72e:nav==6?0xe774:nav==7?0xe790:0xe713,19,h/2,selected?OK:ink);
   SelectObject(b->dc,selected?navStrong:navText);SetTextColor(b->dc,ink);
   int bounds[]={36,0,w-2,h};
   char *title=nav==30?T("Confidentialité","Privacy"):nav==31?"GitHub":caption(nav);
@@ -99,7 +102,11 @@ static void drawButton(DrawItem*b){
   int step=slide[i],x=w-49;
   D track=disabled?PANEL:mix(EDGE,OK,step);
   rect(b->dc,0,0,w,h,SURFACE);
-  roundBox(b->dc,0,0,w,h,mix(PANEL,EDGE,amount[i]),focused?OK:mix(PANEL,EDGE,4));
+  if(focused||amount[i]){
+   D hover=mix(SURFACE,PANEL,amount[i]);
+   roundBox(b->dc,0,0,w,h,hover,focused?OK:hover);
+  }
+  if(i==5||i==38||i==19||i==13)rect(b->dc,10,h-1,w-20,1,mix(SURFACE,EDGE,5));
   roundBox(b->dc,x,10,38,20,track,track);
   int knob=x+3+(step*18+6)/12;
   D tint=disabled?DIM:mix(WHITE,BASE,step);
@@ -113,10 +120,10 @@ static void drawButton(DrawItem*b){
  }
  int primary=(i==2&&!disabled)||i==14||i==21;
  D fill=primary?mix(OK,down?BASE:WHITE,down?2:amount[i]/2):disabled?mix(SURFACE,PANEL,5):mix(PANEL,EDGE,down?9:amount[i]);
- rect(b->dc,0,0,w,h,(i==18||i==9||i==10||i==11)?BASE:SURFACE);
- roundBox(b->dc,0,0,w,h,fill,focused||active?OK:primary?fill:mix(fill,EDGE,5));
+ rect(b->dc,0,0,w,h,(i==MINI||i==18||i==9||i==10||i==11)?BASE:SURFACE);
+ roundBox(b->dc,0,0,w,h,fill,focused||active?OK:primary?fill:mix(fill,EDGE,2));
  SelectObject(b->dc,wideHome()&&h>=55?homeButton:buttonText);
- SetTextColor(b->dc,primary?BASE:active?OK:disabled?0x8c7967:WHITE);
+ SetTextColor(b->dc,primary?BASE:active?OK:disabled?mix(DIM,SURFACE,3):WHITE);
  int r[]={0,0,w,h};
  if(i==14&&copiedId==14){
   for(int k=0;k<4;k++)rect(b->dc,20+k,20+k,2,2,BASE);
@@ -174,7 +181,7 @@ static void paint(H w,H dc){
   rect(dc,233,21,12,2,BASE);
   label(dc,258,8,tiny,0x409aff,T("Mise à jour disponible","Update available"));
  }
- if(transition)rect(dc,0,34,windowWidth()*(9-transition)/9,2,mix(EDGE,OK,transition));
+
  if(rail()){
   D base=sidebarColor(),line=mix(base,EDGE,6);
   rect(dc,0,36,rail(),designHeight()-36,base);
@@ -673,6 +680,18 @@ static void btn(int id,int x,int y,int width){
  buttons[id]=b;originals[id]=(H)SetWindowLongPtrA(b,-4,(I)hoverProc);SendMessageA(b,0x30,(U)font,1);
 }
 static H makefont(int px,int weight,char*face){return CreateFontA(-px,0,0,0,weight,0,0,0,1,0,0,5,0,face);}
+// GDI silently substitutes a different family on older Windows releases.
+static int hasFace(char *family){
+ H dc=CreateCompatibleDC(NULL),probe=makefont(16,400,family);
+ char actual[64]={0};
+ if(dc&&probe){
+  H old=SelectObject(dc,probe);
+  GetTextFaceA(dc,sizeof actual,actual);SelectObject(dc,old);
+ }
+ if(probe)DeleteObject(probe);
+ if(dc)DeleteDC(dc);
+ return !strcmp(family,actual);
+}
 // This freestanding executable has no C runtime startup to initialize GCC's guard.
 U __stack_chk_guard;
 __attribute__((noreturn,no_stack_protector)) void __stack_chk_fail(void){
@@ -686,11 +705,13 @@ static __attribute__((noinline)) void runApp(void){
  appIcon=LoadIconA(inst,(H)1);taskbar=RegisterWindowMessageA("TaskbarCreated");
  struct {D style;I(*proc)(H,D,U,I);int a,b;H inst,icon,cursor,brush;char*menu,*name;}wc={0,proc,0,0,inst,appIcon,LoadCursorA(NULL,(H)32512),NULL,NULL,"EidoLive"};
  if(!RegisterClassA(&wc))ExitProcess(1);
- iconFont=makefont(15,400,"Segoe MDL2 Assets");
- homeTitle=makefont(34,600,"Segoe UI Semibold");homeTime=makefont(24,600,"Consolas");
- homeBody=makefont(18,400,"Segoe UI");homeButton=makefont(19,600,"Segoe UI Semibold");
- navText=makefont(14,400,"Segoe UI");navStrong=makefont(14,600,"Segoe UI Semibold");buttonText=makefont(15,600,"Segoe UI Semibold");
- medium=makefont(21,600,"Segoe UI Semibold");tiny=makefont(14,400,"Segoe UI");font=makefont(15,400,"Segoe UI");big=makefont(27,600,"Segoe UI Semibold");mono=makefont(18,600,"Consolas");
+ char *regular=hasFace("Segoe UI Variable Text")?"Segoe UI Variable Text":"Segoe UI";
+ char *strong=hasFace("Segoe UI Variable Display")?"Segoe UI Variable Display":"Segoe UI Semibold";
+ iconFont=makefont(16,400,hasFace("Segoe Fluent Icons")?"Segoe Fluent Icons":"Segoe MDL2 Assets");
+ homeTitle=makefont(34,650,strong);homeTime=makefont(48,600,"Consolas");
+ homeBody=makefont(18,400,regular);homeButton=makefont(18,600,strong);
+ navText=makefont(14,400,regular);navStrong=makefont(14,600,strong);buttonText=makefont(15,600,strong);
+ medium=makefont(22,600,strong);tiny=makefont(14,400,regular);font=makefont(15,400,regular);big=makefont(28,650,strong);mono=makefont(18,600,"Consolas");
  win=CreateWindowExA(0x02000000,wc.name,"Eido Analyser",0x820a0000,36,15,FRAME_WIDTH,FRAME_HEIGHT,NULL,NULL,inst,NULL);
  hud=CreateWindowExA(0x08080088,wc.name,"Eido Overlay",0x80000000,40,40,HW,HH,NULL,NULL,inst,NULL);
  if(!win||!hud)ExitProcess(2);

@@ -1,12 +1,16 @@
 // Local, bilingual highlights. No release-feed request when browsing this screen.
 static void paintNotes(H dc){
  char *headings[][3]={
+  {T("Accueil","Home"),T("Navigation","Navigation"),T("Réglages","Settings")},
   {T("Netteté","Clarity"),T("Navigation","Navigation"),T("Réglages","Settings")},
   {T("Interface","Interface"),T("Personnalisation","Personalization"),T("Statistiques","Statistics")},
   {T("Couleurs","Colors"),T("Mises à jour","Updates"),T("Export","Export")},
-  {T("Chasse","Hunt"),T("Synchronisation","Sync"),T("Résultats","Results")}
+
  };
  char *details[][3]={
+  {T("Le compte à rebours de Cetus change de décor selon le cycle et le thème.","The Cetus countdown changes scenery with the cycle and your theme."),
+   T("La page active reprend la couleur du thème. Les icônes et les textes sont plus lisibles.","The active page uses your theme color, with refreshed icons and typography."),
+   T("Les interrupteurs sont alignés et les bordures plus discrètes. L’overlay reste identique.","Aligned switches and softer borders. The in-game overlay stays the same.")},
   {T("Le texte et les boutons restent nets quand tu agrandis la fenêtre.","Text and controls render at the size of your window."),
    T("La fenêtre garde sa taille et son zoom quand tu changes d’onglet.","Window size and zoom stay fixed when switching tabs."),
    T("Les options générales ont chacune une description et un interrupteur à droite.","General options now have a short description and a switch on the right.")},
@@ -16,9 +20,7 @@ static void paintNotes(H dc){
   {T("Choisis tes couleurs sur la palette ou saisis un code HEX.","Pick a color from the spectrum or enter a hex code."),
    T("Clique sur la notification orange pour afficher la mise à jour. Redémarrage automatique après vérification.","Click the orange notice to open updates. Automatic restart after verification."),
    T("Les libellés de l’image suivent la langue de l’application.","Image labels follow the app language.")},
-  {T("Une alerte signale les Eidolons abattus. Les captures restent silencieuses.","A kill indicator appears for defeated Eidolons. Captures remain silent."),
-   T("Un indicateur discret affiche l’état de la connexion au relais.","A small dot shows relay connection status."),
-   T("Une étoile indique la meilleure run. Le PNG inclut la date et les totaux.","A star marks the best run. The PNG includes the date and totals.")}
+
  };
  label(dc,26,24,big,WHITE,caption(NOTES));
  panelText(dc,26,64,T("Dernières versions incluses dans l’application","Recent versions included with this app"));

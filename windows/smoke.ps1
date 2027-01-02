@@ -19,6 +19,7 @@ public static class UI {
     return s.ToString();
   }
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr w,[Out] int[] r);
+  [DllImport("user32.dll")] public static extern uint GetGuiResources(IntPtr process,uint kind);
   public static int Height(IntPtr w){int[] r=new int[4];return GetWindowRect(w,r)?r[3]-r[1]:0;}
   public static string Bounds(IntPtr w){int[] r=new int[4];if(!GetWindowRect(w,r))throw new Exception("Window missing");return string.Join(",",r);}
   public static int Width(IntPtr w){int[] r=new int[4];return GetWindowRect(w,r)?r[2]-r[0]:0;}
@@ -32,6 +33,38 @@ function ClickPoint($window,$x,$y,$designWidth,$msg=513) {
 $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "eido-fixture"
 $dir = New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Warframe"
 $file = Join-Path $dir.FullName "EE.log"
+if ($TestLocation -eq 'downloads') {
+  Set-Content -Path $file -Value '' -Encoding ascii
+  Expand-Archive '.\Eido-Analyser-0.17-Windows-x64.zip' -DestinationPath '.\baseline'
+  foreach ($build in @('.\baseline\Eido Analyser.exe','.\Eido Analyser.exe')) {
+    $app=Start-Process -FilePath $build -PassThru
+    try {
+      if (!$app.WaitForInputIdle(10000)) { throw 'Idle test startup failed' }
+      Start-Sleep -Seconds 1
+      $app.Refresh()
+      $frame=$app.MainWindowHandle
+      if (!$frame) { throw 'Missing app window' }
+      $cpu=$app.TotalProcessorTime.TotalMilliseconds
+      Start-Sleep -Seconds 6
+      $app.Refresh()
+      $elapsed=[Math]::Round($app.TotalProcessorTime.TotalMilliseconds-$cpu,1)
+      $privateKB=[Math]::Round($app.PrivateMemorySize64/1024)
+      $gdi=[UI]::GetGuiResources($app.Handle,0)
+      foreach ($n in 1..20) {
+        foreach ($id in 18,56) {
+          [UI]::SendMessage([UI]::GetDlgItem($frame,$id),245,0,0) | Out-Null
+          Start-Sleep -Milliseconds 40
+        }
+      }
+      Start-Sleep -Milliseconds 350
+      $endGdi=[UI]::GetGuiResources($app.Handle,0)
+      Write-Host "Idle test $build CPUms/6s=$elapsed privateKB=$privateKB GDI=$gdi to $endGdi"
+      if (!$gdi -or $endGdi -gt $gdi+4 -or !$app.Responding) { throw 'GDI resources grew or app stopped responding' }
+    } finally {
+      if (!$app.HasExited) { $app.CloseMainWindow() | Out-Null; if (!$app.WaitForExit(3000)) { $app.Kill(); $app.WaitForExit() } }
+    }
+  }
+}
 @(
   "1.000 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter"
   "2.000 Script [Info]: TeralystEncounter.lua: Teralyst spawned"
@@ -370,10 +403,10 @@ if ($TestLocation -eq '.') {
 
 if ($TestLocation -eq 'downloads' -and $env:GITHUB_REF_NAME -eq 'main') {
   Clear-Content $file
-  Expand-Archive '.\Eido-Analyser-0.17-Windows-x64.zip' -DestinationPath '.\previous'
-  Expand-Archive '.\Eido-Analyser-0.16-Windows-x64.zip' -DestinationPath '.\upgrade'
+  Expand-Archive '.\Eido-Analyser-0.17.1-Windows-x64.zip' -DestinationPath '.\previous'
+  Expand-Archive '.\Eido-Analyser-0.17-Windows-x64.zip' -DestinationPath '.\upgrade'
   $exe = '.\upgrade\Eido Analyser.exe'
-  if ((Get-FileHash $exe).Hash -ne '9e43c298eb5ad5e09aaf8d60386be6eb8d76d67421da1f73e03bc1e7a1875e1d') { throw 'Unexpected previous build' }
+  if ((Get-FileHash $exe).Hash -ne '164f1942fdbe26bb0d1bb33ab02ca719762eb939f3c80593fdf153b27ad5e1a2') { throw 'Unexpected previous build' }
   $before = (Get-FileHash $exe).Hash
   $old = Start-Process $exe -PassThru
   try {

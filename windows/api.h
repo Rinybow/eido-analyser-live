@@ -182,3 +182,5 @@ API(gdi32,int,SetWindowExtEx,H,int,int,H);
 API(gdi32,int,SetViewportExtEx,H,int,int,H);
 API(gdi32,int,StretchDIBits,H,int,int,int,int,int,int,int,int,H,H,D,D);
 API(user32,H,LoadImageA,H,H,D,int,int,D);
+API(gdi32,int,Ellipse,H,int,int,int,int);
+API(gdi32,int,GetTextFaceA,H,int,char*);
