@@ -42,8 +42,8 @@ if ($TestLocation -eq 'downloads') {
       if (!$app.WaitForInputIdle(10000)) { throw 'Idle test startup failed' }
       Start-Sleep -Seconds 1
       $app.Refresh()
-      $frame=$app.MainWindowHandle
-      if (!$frame) { throw 'Missing app window' }
+      $frame=[UI]::FindWindow('EidoLive','Eido Analyser')
+      if (!$frame -or ![UI]::IsWindowVisible([UI]::GetDlgItem($frame,18))) { throw 'Missing app window' }
       $cpu=$app.TotalProcessorTime.TotalMilliseconds
       Start-Sleep -Seconds 6
       $app.Refresh()
@@ -61,7 +61,7 @@ if ($TestLocation -eq 'downloads') {
       Write-Host "Idle test $build CPUms/6s=$elapsed privateKB=$privateKB GDI=$gdi to $endGdi"
       if (!$gdi -or $endGdi -gt $gdi+4 -or !$app.Responding) { throw 'GDI resources grew or app stopped responding' }
     } finally {
-      if (!$app.HasExited) { $app.CloseMainWindow() | Out-Null; if (!$app.WaitForExit(3000)) { $app.Kill(); $app.WaitForExit() } }
+      if (!$app.HasExited) { [UI]::SendMessage($frame,16,0,0) | Out-Null; if (!$app.WaitForExit(3000)) { $app.Kill(); $app.WaitForExit() } }
     }
   }
 }
