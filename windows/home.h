@@ -11,6 +11,41 @@ static void disc(H dc,int x,int y,int radius,D ink){
  Ellipse(dc,x-radius,y-radius,x+radius,y+radius);
  SelectObject(dc,oldPen);SelectObject(dc,oldBrush);DeleteObject(pen);DeleteObject(brush);
 }
+static void drawCountdown(H dc,D light){
+ label(dc,76,151,homeTime,WHITE,countdown);
+ int progress=phase.progress*370/1000;
+ roundBox(dc,78,215,380,6,PANEL,PANEL);
+ roundBox(dc,78,215,progress+6,6,light,light);
+ disc(dc,83+progress,218,5,light);
+}
+static void countdownBounds(int *area){
+ area[0]=px(pageX()+70);area[1]=px(pageY()+148);
+ area[2]=px(pageX()+464);area[3]=px(pageY()+228);
+}
+// Most ticks only update the clock. Fall back to normal painting for any
+// additional damage (resize, focus change, session or theme transition).
+static int paintCountdown(H target){
+ int clip[4],area[4];
+ if(!wideHome()||GetClipBox(target,clip)!=2)return 0;
+ countdownBounds(area);
+ for(int i=0;i<4;i++)if(clip[i]!=area[i])return 0;
+ int width=area[2]-area[0],height=area[3]-area[1];
+ H dc=CreateCompatibleDC(target),bmp=dc?CreateCompatibleBitmap(target,width,height):NULL;
+ H old=bmp?SelectObject(dc,bmp):NULL;
+ int ok=0;
+ if(old){
+  rect(dc,0,0,width,height,mix(SURFACE,OK,1));
+  SetBkMode(dc,1);mapUi(dc);
+  SetViewportOrgEx(dc,px(pageX())-area[0],px(pageY())-area[1],NULL);
+  drawCountdown(dc,phase.day?GOLD:OK);
+  SetViewportOrgEx(dc,0,0,NULL);SetMapMode(dc,1);
+  ok=BitBlt(target,area[0],area[1],width,height,dc,0,0,0xcc0020);
+  SelectObject(dc,old);
+ }
+ if(bmp)DeleteObject(bmp);
+ if(dc)DeleteDC(dc);
+ return ok;
+}
 static void cetusBanner(H dc){
  D light=phase.day?GOLD:OK,sky=mix(SURFACE,OK,1);
  roundBox(dc,48,105,1054,169,sky,sky);
@@ -31,11 +66,7 @@ static void cetusBanner(H dc){
   for(int i=0;i<7;i++)rect(dc,stars[i][0],stars[i][1],2,2,light);
  }
  label(dc,78,126,buttonText,light,phase.day?T("CETUS   /   NUIT DANS","CETUS   /   NIGHT IN"):T("CETUS   /   JOUR DANS","CETUS   /   DAWN IN"));
- label(dc,76,151,homeTime,WHITE,countdown);
- int progress=phase.progress*370/1000;
- roundBox(dc,78,215,380,6,PANEL,PANEL);
- roundBox(dc,78,215,progress+6,6,light,light);
- disc(dc,83+progress,218,5,light);
+ drawCountdown(dc,light);
  label(dc,78,233,tiny,WHITE,phase.observed?T("Synchronisé avec EE.log","Synced with EE.log"):T("Horaire estimé","Estimated cycle"));
 }
 static void homePanel(H dc){

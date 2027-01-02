@@ -248,6 +248,7 @@ static void paint(H w,H dc){
 }
 static void draw(H w){
  U ps[16];int r[4]={0};H target=BeginPaint(w,ps);
+ if(paintCountdown(target)){EndPaint(w,ps);return;}
  GetClientRect(w,r);
  int width=windowWidth(),height=designHeight();
  H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,r[2],r[3]);
@@ -289,7 +290,7 @@ static void tick(void){
   }
   InvalidateRect(win,NULL,0);
  }
- int hudDirty=0,dirty=0,old=fileState,oldCount=hist.count;
+ int clockChanged=0,hudDirty=0,dirty=0,old=fileState,oldCount=hist.count;
  U utc;GetSystemTimeAsFileTime(&utc);
  static int initialized,armed,lastRun;
  static U expected;
@@ -303,7 +304,7 @@ static void tick(void){
   int t=p.seconds;
   if(t>=3600)sprintf(countdown,"%d:%02d:%02d",t/3600,t/60%60,t%60);
   else sprintf(countdown,"%02d:%02d",t/60,t%60);
-  hudDirty=(!hunting&&standby)||(showClock&&(!p.day||!phase.day));phase=p;dirty=1;}
+  hudDirty=(!hunting&&standby)||(showClock&&(!p.day||!phase.day));dirty|=p.day!=phase.day||p.observed!=phase.observed;phase=p;clockChanged=1;}
  if(copied&&now>=copied){copied=0;copiedId=0;SetWindowTextA(buttons[14],caption(14));InvalidateRect(buttons[14],NULL,0);dirty=1;}
  if(local){
   if(done==READY)nextScan=0;
@@ -378,8 +379,12 @@ static void tick(void){
  }
  if(preferences&&priorArchive!=archiveResult)InvalidateRect(win,NULL,0);
  if(oldCount!=hist.count){if(view>=hist.count)view=-1;if(!preferences&&!joining)controls();}
- if(dirty||old!=fileState){
-  if(!hidden&&(!preferences||done||prior!=state||old!=fileState||privacy))InvalidateRect(win,NULL,0);
+ if(dirty||clockChanged||old!=fileState){
+  if(!hidden&&(!preferences||done||prior!=state||old!=fileState||privacy)){
+   if(clockChanged&&!dirty&&old==fileState&&oldCount==hist.count&&prior==state&&wideHome()){
+    int area[4];countdownBounds(area);InvalidateRect(win,area,0);
+   }else InvalidateRect(win,NULL,0);
+  }
   if(shown&&(oldCount!=hist.count||prior!=state||old!=fileState||hudDirty))renderHud();
  }
 }

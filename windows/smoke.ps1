@@ -45,7 +45,7 @@ if ($TestLocation -eq 'downloads') {
       $frame=[UI]::FindWindow('EidoLive','Eido Analyser')
       if (!$frame -or ![UI]::IsWindowVisible([UI]::GetDlgItem($frame,18))) { throw 'Missing app window' }
       $cpu=$app.TotalProcessorTime.TotalMilliseconds
-      Start-Sleep -Seconds 6
+      Start-Sleep -Seconds 15
       $app.Refresh()
       $elapsed=[Math]::Round($app.TotalProcessorTime.TotalMilliseconds-$cpu,1)
       $privateKB=[Math]::Round($app.PrivateMemorySize64/1024)
@@ -58,7 +58,7 @@ if ($TestLocation -eq 'downloads') {
       }
       Start-Sleep -Milliseconds 350
       $endGdi=[UI]::GetGuiResources($app.Handle,0)
-      Write-Host "Idle test $build CPUms/6s=$elapsed privateKB=$privateKB GDI=$gdi to $endGdi"
+      Write-Host "Idle test $build CPUms/15s=$elapsed privateKB=$privateKB GDI=$gdi to $endGdi"
       if (!$gdi -or $endGdi -gt $gdi+4 -or !$app.Responding) { throw 'GDI resources grew or app stopped responding' }
     } finally {
       if (!$app.HasExited) { [UI]::SendMessage($frame,16,0,0) | Out-Null; if (!$app.WaitForExit(3000)) { $app.Kill(); $app.WaitForExit() } }
